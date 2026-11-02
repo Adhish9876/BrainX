@@ -13,11 +13,17 @@ export default function RevealBio({
   label = 'Discover more',
   className = '',
   size = 'md',
+  textClassName,
+  collapsible = false,
 }: {
   text: string;
   label?: string;
   className?: string;
   size?: 'md' | 'sm';
+  /** Replaces the default look of the revealed text (colour, size, alignment, width) */
+  textClassName?: string;
+  /** Adds a "Show less" button after the text that folds it away again */
+  collapsible?: boolean;
 }) {
   const small = size === 'sm';
   const [revealed, setRevealed] = React.useState(false);
@@ -36,9 +42,8 @@ export default function RevealBio({
         {!revealed && (
           <motion.div
             key="cta"
-            exit={{ opacity: 0, height: 0, marginTop: 0 }}
-            transition={{ duration: 0.35, ease: 'easeInOut' }}
-            className="overflow-hidden"
+            exit={{ opacity: 0, scale: 0.96 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
           >
             <button
               type="button"
@@ -58,33 +63,59 @@ export default function RevealBio({
         )}
       </AnimatePresence>
 
-      {revealed && (
-        <motion.p
-          aria-hidden="true"
-          initial={{ height: 0 }}
-          animate={{ height: 'auto' }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className={`overflow-hidden text-[#424245] ${
-            small ? 'text-sm leading-relaxed' : 'max-w-3xl text-[0.95rem] leading-[1.8]'
-          }`}
-        >
-          {words.map((word, index) => (
-            <motion.span
-              key={`${word}-${index}`}
-              initial={reduceMotion ? false : { opacity: 0, y: 6, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              transition={{
-                duration: 0.55,
-                delay: reduceMotion ? 0 : 0.25 + index * perWord,
-                ease: 'easeOut',
-              }}
-              className="inline-block whitespace-pre"
+      <AnimatePresence initial={false}>
+        {revealed && (
+          <motion.div
+            key="text"
+            initial={{ height: 0 }}
+            animate={{ height: 'auto' }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <p
+              className={
+                textClassName ??
+                `text-[#424245] ${small ? 'text-sm leading-relaxed' : 'max-w-3xl text-[0.95rem] leading-[1.8]'}`
+              }
             >
-              {word}{' '}
-            </motion.span>
-          ))}
-        </motion.p>
-      )}
+              <span aria-hidden="true">
+              {words.map((word, index) => (
+                <motion.span
+                  key={`${word}-${index}`}
+                  initial={reduceMotion ? false : { opacity: 0, y: 6, filter: 'blur(6px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  transition={{
+                    duration: 0.55,
+                    delay: reduceMotion ? 0 : 0.25 + index * perWord,
+                    ease: 'easeOut',
+                  }}
+                  className="inline-block whitespace-pre"
+                >
+                  {word}{' '}
+                </motion.span>
+              ))}
+              </span>
+              {collapsible ? (
+                <motion.span
+                  initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: reduceMotion ? 0 : 0.25 + words.length * perWord + 0.3 }}
+                  className="ml-1 inline-block whitespace-nowrap align-baseline"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setRevealed(false)}
+                    className="cursor-pointer text-[0.9em] font-semibold text-[#0066cc] underline decoration-[#0066cc]/30 underline-offset-4 transition-colors hover:decoration-[#0066cc] focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-600 focus-visible:ring-offset-2"
+                  >
+                    Show less
+                  </button>
+                </motion.span>
+              ) : null}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

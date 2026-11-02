@@ -71,7 +71,7 @@ export default function LabLife({ pictures = [] }: { pictures?: PictureGroup[] }
           <div>
             <h2
               id="gallery-heading"
-              className="font-display text-[2.4rem] leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl"
+              className="bx-heavy text-[1.9rem] leading-[1.05] text-[#15171c] sm:text-[3rem]"
             >
               Life in the lab.
             </h2>
@@ -79,7 +79,7 @@ export default function LabLife({ pictures = [] }: { pictures?: PictureGroup[] }
 
           <Link
             href="/pictures"
-            className="group hidden items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink md:flex"
+            className="group hidden items-center gap-5 border-l-[5px] border-[#ff5a2c] bg-[#15171c] py-3 pl-4 pr-4 font-sans text-xs text-white transition-colors hover:bg-[#ff5a2c] md:flex"
           >
             All pictures
             <ArrowUpRight

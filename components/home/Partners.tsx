@@ -46,22 +46,14 @@ function Logo({ partner, className = '' }: { partner: ViewPartner; className?: s
 function ProductImage({ partner, className = '' }: { partner: ViewPartner; className?: string }) {
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
-      {/* Soft colour wash that melts into the page: no box, no edges */}
-      <div
-        aria-hidden="true"
-        className={`absolute left-1/2 top-1/2 h-[85%] w-[85%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br ${partner.tint} opacity-90 blur-3xl`}
-      />
+      {/* No card: the photo's white background multiplies into the page, so the equipment sits straight on it */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={partner.product}
         alt={partner.productName || `${partner.name} equipment`}
         loading="lazy"
         draggable={false}
-        style={{
-          maskImage: 'radial-gradient(closest-side, #000 78%, transparent 100%)',
-          WebkitMaskImage: 'radial-gradient(closest-side, #000 78%, transparent 100%)',
-        }}
-        className="relative h-full w-auto max-w-full object-contain mix-blend-multiply"
+        className="h-full w-auto max-w-full object-contain mix-blend-multiply"
       />
     </div>
   );
@@ -69,13 +61,31 @@ function ProductImage({ partner, className = '' }: { partner: ViewPartner; class
 
 function Description({ partner }: { partner: ViewPartner }) {
   if (!partner.productName && !partner.description) return null;
+  // Lines starting with "# " are a short caption; every other line becomes a bullet
+  const lines = (partner.description || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const caption = lines.filter((l) => l.startsWith('# ')).map((l) => l.slice(2));
+  const bullets = lines.filter((l) => !l.startsWith('# '));
   return (
     <div className="text-center">
       {partner.productName ? (
-        <h3 className="font-display text-xl font-bold tracking-tight text-[#1d1d1f]">{partner.productName}</h3>
+        <h3 className="font-display text-lg font-bold tracking-tight text-[#1d1d1f]">{partner.productName}</h3>
       ) : null}
-      {partner.description ? (
-        <p className="mx-auto mt-2 max-w-md text-[0.95rem] leading-relaxed text-[#424245]">{partner.description}</p>
+      {caption.map((c) => (
+        <p key={c} className="mx-auto mt-1 max-w-md text-[0.72rem] leading-snug text-slate-500">
+          {c}
+        </p>
+      ))}
+      {bullets.length === 1 ? (
+        <p className="mx-auto mt-2 max-w-md text-[0.95rem] leading-relaxed text-[#424245]">{bullets[0]}</p>
+      ) : bullets.length > 1 ? (
+        <ul className="mx-auto mt-2 max-w-md px-2 text-left text-[0.72rem] leading-snug text-[#424245] sm:columns-2 sm:gap-x-5">
+          {bullets.map((b) => (
+            <li key={b} className="mb-0.5 flex break-inside-avoid gap-1.5">
+              <span aria-hidden="true" className="mt-[0.4em] size-1 shrink-0 rounded-full bg-slate-400" />
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
       ) : null}
     </div>
   );
@@ -139,7 +149,7 @@ function FlowChart({ partners }: { partners: ViewPartner[] }) {
       aria-labelledby="partners-heading"
       className="relative hidden h-[150svh] border-t border-[#e0e0e0] bg-white lg:block"
     >
-      <div className="sticky top-24 flex h-[calc(100svh-6rem)] flex-col items-center overflow-hidden px-6 pt-8">
+      <div className="sticky top-24 flex h-[calc(100svh-6rem)] flex-col items-center overflow-hidden px-6 pt-5">
         <motion.div
           initial={false}
           animate={stage >= 1 ? { y: '0svh', scale: 1 } : { y: '26svh', scale: 1.7 }}
@@ -147,20 +157,17 @@ function FlowChart({ partners }: { partners: ViewPartner[] }) {
           style={{ transformOrigin: '50% 0%' }}
           className="relative z-10 text-center"
         >
-          <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.2em] text-navy-700">
-            Research infrastructure
-          </p>
           <h2
             id="partners-heading"
-            className="mt-2 font-display text-4xl font-extrabold tracking-tight text-[#1d1d1f] lg:text-5xl"
+            className="bx-heavy text-[2.2rem] leading-[1.05] text-[#15171c] lg:text-[3.4rem]"
           >
-            Our equipment partners
+            Our equipment <span className="text-[#1f63d1]">partners</span>
           </h2>
         </motion.div>
 
-        <Line stage={stage} at={2} className="mt-5 h-8" />
+        <Line stage={stage} at={2} className="mt-3 h-5" />
 
-        <div className="relative w-full max-w-5xl">
+        <div className="relative w-full max-w-[84rem]">
           {partners.length > 1 && (
             <Line
               stage={stage}
@@ -173,20 +180,20 @@ function FlowChart({ partners }: { partners: ViewPartner[] }) {
 
           <div className="grid" style={{ gridTemplateColumns: `repeat(${partners.length}, minmax(0, 1fr))` }}>
             {partners.map((partner, index) => (
-              <div key={`${partner.name}-${index}`} className="flex flex-col items-center">
-                <Line stage={stage} at={3} className="h-8" />
+              <div key={`${partner.name}-${index}`} className="flex flex-col items-center px-8 xl:px-14">
+                <Line stage={stage} at={3} className="h-5" />
 
-                <motion.div {...reveal(3, 16)} className="mt-3">
-                  <Logo partner={partner} className="h-14 max-w-[16rem]" />
+                <motion.div {...reveal(3, 16)} className="mt-2">
+                  <Logo partner={partner} className="h-[4.25rem] max-w-[22rem]" />
                 </motion.div>
 
-                <Line stage={stage} at={4} className="mt-3 h-8" />
+                <Line stage={stage} at={4} className="mt-1 h-4" />
 
                 <motion.div {...reveal(4, 36, 0.94)} className="mt-1 w-full">
-                  <ProductImage partner={partner} className="mx-auto h-[min(38svh,25rem)] w-full" />
+                  <ProductImage partner={partner} className="mx-auto h-[clamp(7rem,calc(100svh-37.5rem),24rem)] w-full" />
                 </motion.div>
 
-                <motion.div {...reveal(5, 16)} className="mt-4 min-h-12 w-full">
+                <motion.div {...reveal(5, 16)} className="mt-2 min-h-12 w-full">
                   <Description partner={partner} />
                 </motion.div>
               </div>
@@ -207,14 +214,11 @@ function Stacked({ partners }: { partners: ViewPartner[] }) {
     >
       <div className="shell">
         <Reveal>
-          <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.2em] text-navy-700">
-            Research infrastructure
-          </p>
           <h2
             id="partners-heading-m"
-            className="mt-2 font-display text-3xl font-extrabold tracking-tight text-[#1d1d1f] sm:text-4xl"
+            className="bx-heavy text-[1.9rem] leading-[1.05] text-[#15171c] sm:text-[2.6rem]"
           >
-            Our equipment partners
+            Our equipment <span className="text-[#1f63d1]">partners</span>
           </h2>
         </Reveal>
 

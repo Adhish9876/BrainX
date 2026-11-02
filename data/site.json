@@ -13,17 +13,17 @@
     {
       "name": "Brain Products",
       "logo": "/partner-brain-products-logo.png",
-      "product": "/partner-brain-products-product.jpg",
-      "productName": "",
-      "description": "",
+      "product": "/partner-brain-products-actichamp.jpg",
+      "productName": "Advanced 64 Channel EEG System",
+      "description": "# actiCHamp Plus · Funded by SMIRE 2025 (Support for Major Interdisciplinary Research Equipment) Scheme\n64-channel high-density EEG acquisition\n24-bit high-resolution signal amplification\nSampling rate up to 50 kHz (64-Ch mode)\n8 integrated AUX channels for multimodal biosignal recording\nCompatible with active and passive electrode systems\nBattery-powered portable research-grade system\nCompatible with BrainVision Recorder, MATLAB, EEGLAB and LSL\nElectrode positioning: international 10–10 system\nSupports peripheral signals: GSR, EMG, PPG",
       "link": ""
     },
     {
       "name": "Axxonet",
       "logo": "/partner-axxonet-logo.png",
-      "product": "/partner-axxonet-product.png",
-      "productName": "",
-      "description": "",
+      "product": "/partner-axxonet-bess-xamp.jpg",
+      "productName": "32 Channel EEG System with Neurofeedback Module",
+      "description": "# BESS XAmp · Funded by ANRF Prime Minister Early Career Research Grant (ANRF PM ECRG 2025)\n32-channel EEG acquisition system\nIntegrated QEEG-based neurofeedback module\n24-bit high-resolution amplifier\nSimultaneous sampling up to 20 kHz per channel\nCompatible with saline and gel electrodes\nSupports EEG, ERP, neurofeedback and cognitive research\nLow-noise signal acquisition (<1 µV noise floor)\nEvent marking and synchronised stimulus presentation\nPortable and customisable research platform\nSupports 10–20 electrode placement system",
       "link": ""
     }
   ]

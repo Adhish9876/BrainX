@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import Reveal from '@/components/home/Reveal';
-import EventsNewsTabs from '@/components/public/EventsNewsTabs';
+import Link from 'next/link';
+import { House } from 'lucide-react';
+import EventsDispatch from '@/components/public/EventsDispatch';
 import { getContent } from '@/lib/content';
 
 export const dynamic = 'force-static';
@@ -11,47 +12,45 @@ export const metadata: Metadata = {
   description: 'Events, talks and news from BrainX Lab.',
 };
 
-function TabsFallback() {
-  return (
-    <div className="animate-pulse space-y-6" aria-hidden>
-      <div className="h-12 w-56 rounded-full bg-slate-100" />
-      <div className="h-64 w-full rounded-[2rem] bg-slate-100" />
-    </div>
-  );
-}
-
 export default function EventsPage() {
-  const { events, news } = getContent();
+  const { events, news, pictures } = getContent();
+  // Lab photographs for the hero; placeholders show until some are uploaded
+  const photos = pictures.flatMap((group) => group.images).slice(8, 10);
+  const buildDay = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="relative isolate bg-white">
-      {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative isolate -mt-16 overflow-hidden pt-16 sm:-mt-20 sm:pt-20 md:-mt-24 md:pt-24">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 select-none">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/event_bg.png"
-            alt=""
-            draggable={false}
-            className="h-full w-full object-cover object-left opacity-55 saturate-[0.8]"
-          />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white to-transparent" />
+      <section aria-labelledby="events-heading" className="relative z-10 bg-[#111318] text-white lg:h-[24rem]">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          {photos[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photos[0]} alt="" draggable={false} className="h-full w-full object-cover opacity-35 grayscale" />
+          ) : null}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#111318] via-[#111318]/70 to-transparent" />
         </div>
 
-        <div className="shell pb-12 pt-8 sm:pb-14 sm:pt-12 md:pb-16 md:pt-14">
-          <Reveal>
-            <h1 className="max-w-4xl font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-[#1d1d1f] sm:text-5xl lg:text-7xl">
-              What&apos;s happening at BrainX.
+        <div className="shell relative flex h-full flex-col justify-start gap-10 pb-14 pt-8 lg:gap-14">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-white/85">
+            <Link href="/" aria-label="Home" className="hover:text-white">
+              <House className="h-4 w-4" aria-hidden />
+            </Link>
+            <span aria-hidden="true" className="text-white/50">/</span>
+            <span>Events &amp; News</span>
+          </nav>
+
+          <div className="max-w-3xl lg:max-w-[60%]">
+            <p className="bx-heavy text-lg uppercase text-[#ff5a2c] sm:text-xl">Events &amp; news</p>
+            <h1 id="events-heading" className="bx-heavy mt-3 text-[2.9rem] leading-[1.02] sm:text-[3.6rem] lg:text-[4.3rem]">
+              What&apos;s happening at&nbsp;BrainX.
             </h1>
-          </Reveal>
+          </div>
         </div>
+
       </section>
 
-      <div className="shell pb-24 md:pb-28">
-        <Suspense fallback={<TabsFallback />}>
-          <EventsNewsTabs events={events} news={news} />
-        </Suspense>
-      </div>
+      <Suspense fallback={<div className="h-96 bg-[#111318]" aria-hidden />}>
+        <EventsDispatch events={events} news={news} buildDay={buildDay} />
+      </Suspense>
     </div>
   );
 }

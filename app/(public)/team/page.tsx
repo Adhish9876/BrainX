@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
-import { ArrowRight, Mail } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, House, Mail } from 'lucide-react';
 import Reveal from '@/components/home/Reveal';
-import PeopleRow from '@/components/public/PeopleRow';
+import TeamRoster from '@/components/public/TeamRoster';
 import { getContent, groupTeamByRole } from '@/lib/content';
 
 export const dynamic = 'force-static';
@@ -25,7 +26,9 @@ function slugify(value: string): string {
 }
 
 export default function TeamPage() {
-  const { team, site } = getContent();
+  const { team, site, pictures } = getContent();
+  // Lab photographs for the hero; placeholders show until some are uploaded
+  const photos = pictures.flatMap((group) => group.images).slice(4, 6);
   const principal = team.find((member) => member.role === 'Principal Investigator');
   const rawGroups = groupTeamByRole(team.filter((member) => member.id !== principal?.id));
 
@@ -86,105 +89,58 @@ export default function TeamPage() {
   return (
     <div className="relative isolate bg-white">
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative isolate -mt-16 overflow-hidden pt-16 sm:-mt-20 sm:pt-20 md:-mt-24 md:pt-24">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 select-none">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/team_bg.png"
-            alt=""
-            draggable={false}
-            className="h-full w-full object-cover object-left"
-          />
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-white to-transparent" />
+      <section aria-labelledby="team-heading" className="relative z-10 bg-[#111318] text-white lg:h-[24rem]">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          {photos[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photos[0]} alt="" draggable={false} className="h-full w-full object-cover opacity-35 grayscale" />
+          ) : null}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#111318] via-[#111318]/70 to-transparent" />
         </div>
 
-        <div className="shell pb-4 pt-2 sm:pb-5 sm:pt-4 md:pb-6 md:pt-5">
-          <Reveal>
-            <h1 className="max-w-4xl font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-[#1d1d1f] sm:text-5xl lg:text-7xl">
-              The people behind the brain research.
+        <div className="shell relative flex h-full flex-col justify-start gap-10 pb-14 pt-8 lg:gap-14">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-white/85">
+            <Link href="/" aria-label="Home" className="hover:text-white">
+              <House className="h-4 w-4" aria-hidden />
+            </Link>
+            <span aria-hidden="true" className="text-white/50">/</span>
+            <span>Team</span>
+          </nav>
+
+          <div className="max-w-3xl lg:max-w-[60%]">
+            <p className="bx-heavy text-lg uppercase text-[#ff5a2c] sm:text-xl">Our team</p>
+            <h1 id="team-heading" className="bx-heavy mt-3 text-[2.9rem] leading-[1.02] sm:text-[3.6rem] lg:text-[4.3rem]">
+              The people behind the brain&nbsp;research.
             </h1>
-          </Reveal>
-
+          </div>
         </div>
+
       </section>
 
+      <TeamRoster sections={sections} />
+
       <div className="pb-20">
-        {sections.map((group, index) => {
-          const id = `role-${slugify(group.role)}`;
-          return (
-            <section
-              key={group.role}
-              id={id}
-              aria-labelledby={`${id}-title`}
-              // White, then grey, then white again: full-width bands separate the sections
-              className={`scroll-mt-20 pb-8 md:pb-10 ${index === 0 ? 'pt-4 md:pt-6' : 'pt-8 md:pt-10'} ${index % 2 === 1 ? 'bg-[#f3f4f7]' : 'bg-white'}`}
-            >
-              <div className="shell">
-                <Reveal>
-                  <div className="flex items-end justify-between gap-4 border-b border-slate-200 pb-5">
-                    <h2
-                      id={`${id}-title`}
-                      className="font-display text-3xl font-extrabold tracking-tight text-[#1d1d1f] sm:text-4xl"
-                    >
-                      {group.role}
-                    </h2>
-                    <span className="mb-1 rounded-full border border-slate-200 bg-white px-3 py-1 font-mono text-xs font-bold text-slate-600">
-                      {String(group.members.length).padStart(2, '0')}
-                    </span>
-                  </div>
-                </Reveal>
-              </div>
-
-              <Reveal delay={0.08} y={20} className="mt-6">
-                <PeopleRow
-                  members={group.members}
-                  size={SIZE_BY_ROLE[group.role] ?? 'md'}
-                  showSubtitle={group.role !== 'Bachelors Students'}
-                  center={group.role === 'Principal Investigator'}
-                />
-              </Reveal>
-            </section>
-          );
-        })}
-
         {/* ── JOIN THE LAB ───────────────────────────────────────────────── */}
         {site.email ? (
           <Reveal className="shell mt-16">
-            <section
-              aria-labelledby="join-title"
-              className="relative overflow-hidden rounded-[2rem] bg-[#0b1020] px-6 py-12 text-white sm:px-12 sm:py-16"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-sky-500/30 blur-3xl"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-orange-400/20 blur-3xl"
-              />
-              <div className="relative flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+            <section aria-labelledby="join-title" className="bg-[#1f63d1] px-6 py-12 text-white sm:px-12 sm:py-16">
+              <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
                 <div className="max-w-xl">
-                  <h2
-                    id="join-title"
-                    className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl"
-                  >
+                  <h2 id="join-title" className="bx-heavy text-[1.9rem] leading-[1.1] sm:text-[2.6rem]">
                     Interested in working with us?
                   </h2>
-                  <p className="mt-3 text-base leading-relaxed text-white/75">
+                  <p className="mt-3 text-base leading-relaxed text-white/80">
                     We welcome students and collaborators curious about brain–computer interfaces and
                     affective computing. Say hello.
                   </p>
                 </div>
                 <a
                   href={`mailto:${site.email}`}
-                  className="group inline-flex shrink-0 items-center gap-2.5 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-[#0b1020] transition-all hover:shadow-[0_10px_30px_-8px_rgba(255,255,255,0.5)]"
+                  className="group flex shrink-0 items-center gap-6 border-l-[5px] border-[#ff5a2c] bg-white py-4 pl-6 pr-6 text-[#15171c] transition-colors hover:bg-[#15171c] hover:text-white"
                 >
-                  <Mail className="h-4 w-4" aria-hidden />
-                  Get in touch
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
-                    aria-hidden
-                  />
+                  <Mail className="h-5 w-5" aria-hidden />
+                  <span className="bx-heavy text-base uppercase">Get in touch</span>
+                  <ArrowRight className="h-5 w-5" aria-hidden />
                 </a>
               </div>
             </section>

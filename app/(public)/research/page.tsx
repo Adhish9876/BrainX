@@ -12,10 +12,12 @@ export const metadata: Metadata = {
 };
 
 export default function ResearchPage() {
-  const { research } = getContent();
+  const { research, pictures } = getContent();
+  // Lab photographs used for the hero; shown as placeholders until some are uploaded
+  const photos = pictures.flatMap((group) => group.images).slice(0, 2);
 
   return research.length ? (
-    <ResearchShowcase research={research} />
+    <ResearchShowcase research={research} photos={photos} />
   ) : (
     <div className="shell py-20">
       <EmptyState

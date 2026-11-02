@@ -1,17 +1,15 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Article,
-  Megaphone,
-} from '@phosphor-icons/react';
+import { Award, BookOpen, CalendarDays, FileText, Landmark, Presentation } from 'lucide-react';
 import { motion, useInView, useScroll, useTransform, useMotionValueEvent } from 'motion/react';
 import type { Member, Site, News, Event, Publication, PictureGroup } from '@/lib/types';
 import Reveal from './Reveal';
 import EventsImageCarousel from './EventsImageCarousel';
+import HeroLatestDrawer from './HeroLatestDrawer';
+import EegWave from './EegWave';
+import { isPlaceholder, truncateWords } from '@/lib/placeholder';
 
 type Props = {
   site: Site;
@@ -34,6 +32,31 @@ function formatShortDate(dateStr: string): string {
   }
 }
 
+/** Solid brand colour per category: blue for research output, orange for funding, teal for events */
+function catColor(badge: string): string {
+  const k = badge.trim().toLowerCase();
+  if (k.includes('grant') || k.includes('fund')) return '#d9541e';
+  if (k.includes('event') || k.includes('workshop') || k.includes('talk') || k.includes('conference')) return '#0f766e';
+  return '#0b4fb3';
+}
+
+/** One plain line icon per category, so the type reads at a glance */
+function CategoryIcon({ badge, className = '' }: { badge: string; className?: string }) {
+  const k = badge.trim().toLowerCase();
+  const Icon = k.includes('grant') || k.includes('fund')
+    ? Landmark
+    : k.includes('journal')
+      ? BookOpen
+      : k.includes('conference')
+        ? Presentation
+        : k.includes('award') || k.includes('honor')
+          ? Award
+          : k.includes('event') || k.includes('workshop') || k.includes('talk')
+            ? CalendarDays
+            : FileText;
+  return <Icon strokeWidth={1.8} className={className} style={{ color: catColor(badge) }} aria-hidden />;
+}
+
 function getBadgeClasses(badge: string): string {
   const key = badge.trim().toLowerCase();
   if (key.includes('journal')) {
@@ -54,16 +77,35 @@ function getBadgeClasses(badge: string): string {
   return 'bg-navy-800 text-white';
 }
 
+/** The headline underline: a flat baseline with one sharp QRS-style spike, joined by smooth cubic curves so there are no hard corners. */
+const EEG_UNDERLINE = (() => {
+  const raw: [number, number][] = [
+    [0, 11], [28, 10], [54, 11], [72, 11], [88, 11], [106, 11], [114, 9], [118, 3], [122, 2],
+    [126, 17], [130, 18], [134, 6], [138, 10], [146, 11], [170, 10], [194, 11], [218, 11], [246, 10], [300, 11],
+  ];
+  const pts = raw.map(([x, y]) => [x, 22 + (y - 11) * 1.5] as [number, number]);
+  const k = 0.18; // smaller = tighter curves, keeps the spike crisp but rounds the joins
+  let d = `M${pts[0][0]} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] ?? p2;
+    d += ` C${(p1[0] + (p2[0] - p0[0]) * k).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) * k).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) * k).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) * k).toFixed(1)} ${p2[0]} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+})();
+
 const pullUp = {
   hidden: {
-    y: 110,
+    top: 110,
     transition: {
       duration: 1.4,
       ease: [0.12, 1, 0.2, 1] as const,
     },
   },
   visible: {
-    y: 0,
+    top: 0,
     transition: {
       duration: 2.8,
       ease: [0.12, 1, 0.2, 1] as const,
@@ -113,9 +155,11 @@ export default function WhoWeAre({
   const isGrantInView = useInView(grantRef, { once: true, margin: '-20px' });
 
   // Combined news and announcements
+  const realEvents = events.filter((e) => !isPlaceholder(e));
   const allUpdates = [
-    ...events.map((e) => ({
+    ...realEvents.map((e) => ({
       id: e.id,
+      sortDate: e.date || '',
       category: 'Event' as const,
       badge: 'Event',
       title: e.title,
@@ -126,6 +170,7 @@ export default function WhoWeAre({
     })),
     ...news.map((n) => ({
       id: n.id,
+      sortDate: n.date || '',
       category: 'Update' as const,
       badge: n.tags?.[0] || 'Update',
       title: n.title,
@@ -134,12 +179,14 @@ export default function WhoWeAre({
       href: n.link || '/events?tab=news',
       external: Boolean(n.link && n.link.startsWith('http')),
     })),
-  ].slice(0, 4);
+  ]
+    .sort((a, b) => b.sortDate.localeCompare(a.sortDate))
+    .slice(0, 3);
 
   // Recent high-impact publications
   const recentResearch = [...publications]
     .sort((a, b) => b.year - a.year)
-    .slice(0, 4)
+    .slice(0, 3)
     .map((p) => ({
       id: p.id,
       category: 'Paper' as const,
@@ -151,221 +198,82 @@ export default function WhoWeAre({
       external: Boolean(p.link && p.link.startsWith('http')),
     }));
 
+  // Hero: full-bleed photograph with the statement set over it. Everything below is light, readable, dark-on-white.
+  const display = 'bx-heavy';
+  const fmtDay = (d: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d);
+    const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return m ? `${Number(m[3])} ${mon[Number(m[2]) - 1] ?? ''} ${m[1]}` : d;
+  };
   return (
-    <section
-      id="who-we-are"
-      aria-labelledby="who-heading"
-      className="relative isolate overflow-hidden min-h-[calc(100svh-var(--header-h))] bg-[#f5f5f7] pt-5 sm:pt-6 md:pt-7 pb-16 md:pb-24 border-t border-[#e0e0e0]"
-    >
-      {/* Subtle organic contour texture softly blended into parchment canvas */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/publications_bg.png"
-        alt=""
-        aria-hidden="true"
-        draggable={false}
-        className="pointer-events-none select-none absolute inset-0 -z-10 h-full w-full object-cover object-left opacity-90"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-24 top-1/3 -z-10 h-96 w-96 rounded-full bg-orange-200/40 blur-3xl"
-      />
-
-      <motion.div
-        initial="hidden"
-        animate={hasScrolled ? 'visible' : 'hidden'}
-        variants={pullUp}
-        className="w-full px-4 sm:px-8 md:px-12 lg:pl-[max(3rem,calc((100vw-76rem)/2))] lg:pr-8 xl:pr-14 2xl:pr-18 will-change-transform"
-      >
-        <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-14 xl:gap-20">
-          
-          {/* LEFT COLUMN: Apple Typography & Research Mission */}
-          <div className="lg:col-span-7 xl:col-span-7 pt-0">
-            <div>
-              <p className="font-mono text-[0.72rem] font-bold uppercase tracking-[0.2em] text-[#0066cc] mb-3">
-                About BrainX Lab
+    <>
+      {/* ── 1. Hero: the lab's own photograph, full bleed, with the statement set over it ── */}
+      <section id="who-we-are" aria-labelledby="who-heading" className="relative isolate bg-[#0c0c0d]">
+        <div className="relative h-[min(calc(100svh-6rem),58rem)] min-h-[36rem] w-full">
+          <EventsImageCarousel events={realEvents} pictures={pictures} bleed />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{ background: 'linear-gradient(90deg, rgba(10,11,14,0.82) 0%, rgba(10,11,14,0.5) 38%, rgba(10,11,14,0) 70%)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5"
+            style={{ background: 'linear-gradient(0deg, rgba(10,11,14,0.8), rgba(10,11,14,0))' }}
+          />
+          <div className="pointer-events-none absolute inset-0 flex items-end lg:items-center">
+            <Reveal className="w-full px-5 pb-20 sm:px-8 lg:px-10 lg:pb-40 lg:pt-0 xl:px-14">
+              <p className="bx-heavy text-xs uppercase tracking-[0.12em] text-white/80 sm:text-sm">
+                {site.name} · {site.institution}
               </p>
               <h2
                 id="who-heading"
-                className="font-serif text-[2.2rem] sm:text-[3.1rem] lg:text-[3.65rem] font-bold tracking-tight text-[#111827] leading-[1.14]"
+                className={`${display} mt-4 max-w-[18ch] text-[2.3rem] leading-[1.04] text-white sm:text-[3.2rem] lg:text-[4.1rem]`}
               >
-                Building brain–computer interfaces for the real world.
-              </h2>
-            </div>
-
-            <div>
-              <p className="mt-4 text-[1.02rem] sm:text-[1.1rem] lg:text-[1.14rem] font-sans font-normal leading-[1.65] text-slate-700 max-w-xl">
-                BrainX Lab is an academic research group at {site.institution}, led by {principal?.name ?? 'Dr. Kannadasan K'}. We work on EEG signal processing, neural decoding, and affective computing — designing practical systems that assist communication, track cognitive health, and bridge human intent with intelligent computing.
-              </p>
-            </div>
-
-            <div className="mt-6">
-              <EventsImageCarousel events={events} pictures={pictures} />
-            </div>
-          </div>
-
-          {/* RIGHT COLUMN: Apple Store Utility Card News & Publications Feed */}
-          <div className="lg:col-span-5 xl:col-span-5 lg:ml-auto w-full max-w-md lg:max-w-[27.5rem] xl:max-w-[29rem]">
-
-            <div className="relative">
-            <div className="relative flex flex-col rounded-[22px] border border-white/90 bg-[linear-gradient(180deg,#e9ebf0_0%,#f1f2f6_100%)] shadow-[inset_0_3px_8px_rgba(11,16,32,0.16),inset_0_1px_2px_rgba(11,16,32,0.12),inset_0_-1px_0_rgba(255,255,255,0.9),0_1px_0_rgba(255,255,255,0.95)] min-h-[480px] sm:min-h-[540px] lg:min-h-[630px] overflow-hidden">
-                
-                {/* Apple Frosted Sub-header with Capsule Pill Switcher */}
-                <div className="flex items-center justify-between border-b border-[#dcdee4] px-5 py-3.5 bg-transparent shadow-[0_1px_0_rgba(255,255,255,0.8)] relative z-10">
-                  <div className="flex items-center gap-1.5 rounded-full bg-[#e9e9ee] p-1 shadow-[inset_0_2px_4px_rgba(11,16,32,0.14),0_1px_0_rgba(255,255,255,0.9)]">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('news')}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[0.78rem] font-medium tracking-tight transition-all ${
-                        activeTab === 'news'
-                          ? 'bg-[linear-gradient(180deg,#ffffff,#f3f3f6)] text-[#1d1d1f] shadow-[0_1px_0_rgba(255,255,255,1)_inset,0_1px_2px_rgba(11,16,32,0.18),0_3px_6px_-2px_rgba(11,16,32,0.18)]'
-                          : 'text-[#7a7a7a] hover:text-[#1d1d1f]'
-                      }`}
-                    >
-                      <Megaphone weight={activeTab === 'news' ? 'fill' : 'regular'} className="h-3.5 w-3.5 text-[#0066cc]" />
-                      <span>Updates</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('research')}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[0.78rem] font-medium tracking-tight transition-all ${
-                        activeTab === 'research'
-                          ? 'bg-[linear-gradient(180deg,#ffffff,#f3f3f6)] text-[#1d1d1f] shadow-[0_1px_0_rgba(255,255,255,1)_inset,0_1px_2px_rgba(11,16,32,0.18),0_3px_6px_-2px_rgba(11,16,32,0.18)]'
-                          : 'text-[#7a7a7a] hover:text-[#1d1d1f]'
-                      }`}
-                    >
-                      <Article weight={activeTab === 'research' ? 'fill' : 'regular'} className="h-3.5 w-3.5 text-[#0066cc]" />
-                      <span>Papers</span>
-                    </button>
-                  </div>
-
-                  {/* Apple Action Blue Text Link */}
-                  <Link
-                    href={activeTab === 'news' ? '/events' : '/publications'}
-                    className="group inline-flex items-center gap-1 text-[0.8rem] font-medium text-[#0066cc] hover:text-[#0071e3] transition-colors"
+                Building <span className="whitespace-nowrap">brain–computer</span> interfaces for the{' '}
+                <span className="relative inline-block w-max whitespace-nowrap">
+                  <span className="pr-[0.04em]">
+                    <span style={{ color: '#3b7bff' }}>real</span> <span style={{ color: '#ff5a2c' }}>world.</span>
+                  </span>
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 300 36"
+                    preserveAspectRatio="none"
+                    className="bx-reveal absolute -bottom-[0.02em] left-0 h-[0.26em] w-full overflow-visible"
+                    fill="none"
                   >
-                    <span>View all</span>
-                    <ArrowUpRight
-                      weight="bold"
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    <defs>
+                      <linearGradient id="bx-logo-grad" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stopColor="#3b7bff" />
+                        <stop offset="0.5" stopColor="#3b7bff" />
+                        <stop offset="0.5" stopColor="#ff5a2c" />
+                        <stop offset="1" stopColor="#ff5a2c" />
+                      </linearGradient>
+                    </defs>
+                    <path
+                      d={EEG_UNDERLINE}
+                      stroke="url(#bx-logo-grad)"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
                     />
-                  </Link>
-                </div>
-
-                {/* Content Stream with Crisp Dividers */}
-                <div className="flex flex-1 flex-col justify-between divide-y divide-[#e2e4ea] px-6 py-2 mx-3 my-3 rounded-2xl bg-[#f8f9fb] shadow-[inset_0_2px_6px_rgba(11,16,32,0.1),inset_0_0_0_1px_rgba(11,16,32,0.04),0_1px_0_rgba(255,255,255,0.9)]">
-                  {activeTab === 'news' ? (
-                    allUpdates.length > 0 ? (
-                      allUpdates.map((item, itemIdx) => {
-                        const ItemTag = item.external ? 'a' : Link;
-                        const props = item.external
-                          ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
-                          : { href: item.href };
-
-                        return (
-                          <article key={item.id} className="group py-5 transition-colors">
-                            <ItemTag {...(props as any)} className="block">
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <span
-                                    className={`inline-block shrink-0 whitespace-nowrap rounded-md px-2.5 py-0.5 font-mono text-[0.65rem] font-semibold uppercase tracking-wider shadow-2xs ${getBadgeClasses(item.badge)}`}
-                                  >
-                                    {item.badge}
-                                  </span>
-                                  <span className="text-xs font-medium text-muted">
-                                    {item.meta}
-                                  </span>
-                                </div>
-                                <ArrowUpRight
-                                  weight="bold"
-                                  className="h-3.5 w-3.5 text-ink/20 transition-all duration-150 group-hover:text-ink group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                                />
-                              </div>
-                              <p className={`mt-2 font-sans font-semibold leading-snug tracking-normal text-ink transition-colors group-hover:text-navy-700 ${itemIdx === 0 ? 'text-[1.1rem]' : 'text-[0.95rem]'}`}>
-                                {item.title}
-                              </p>
-                              {item.detail && (
-                                <p className="mt-1.5 text-xs font-sans leading-relaxed text-muted line-clamp-1">
-                                  {item.detail}
-                                </p>
-                              )}
-                            </ItemTag>
-                          </article>
-                        );
-                      })
-                    ) : (
-                      <p className="py-12 text-center text-xs font-sans text-muted">
-                        No recent announcements.
-                      </p>
-                    )
-                  ) : (
-                    recentResearch.length > 0 ? (
-                      recentResearch.map((item) => {
-                        const ItemTag = item.external ? 'a' : Link;
-                        const props = item.external
-                          ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
-                          : { href: item.href };
-
-                        return (
-                          <article key={item.id} className="group py-5 transition-colors">
-                            <ItemTag {...(props as any)} className="block">
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="flex min-w-0 items-center gap-2">
-                                  <span
-                                    className={`inline-block shrink-0 whitespace-nowrap rounded-md px-2.5 py-0.5 font-mono text-[0.65rem] font-semibold uppercase tracking-wider shadow-2xs ${getBadgeClasses(item.badge)}`}
-                                  >
-                                    {item.badge}
-                                  </span>
-                                  <span className="text-xs font-sans font-medium text-navy-700 truncate">
-                                    {item.meta}
-                                  </span>
-                                </div>
-                                <ArrowUpRight
-                                  weight="bold"
-                                  className="h-3.5 w-3.5 shrink-0 text-ink/20 transition-all duration-150 group-hover:text-ink group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                                />
-                              </div>
-                              <p className="mt-2 text-[0.95rem] font-sans font-semibold leading-snug tracking-normal text-ink transition-colors group-hover:text-navy-700 line-clamp-2">
-                                {item.title}
-                              </p>
-                              {item.detail && (
-                                <p className="mt-1.5 text-xs font-sans leading-relaxed text-muted truncate">
-                                  {item.detail}
-                                </p>
-                              )}
-                            </ItemTag>
-                          </article>
-                        );
-                      })
-                    ) : (
-                      <p className="py-12 text-center text-xs text-muted">
-                        No publications listed.
-                      </p>
-                    )
-                  )}
-                </div>
-
-                {/* Apple Action Blue Bottom Footer Link */}
-                <div className="border-t border-[#dcdee4] bg-transparent shadow-[0_-1px_0_rgba(255,255,255,0.8)] px-6 py-3.5 text-right">
-                  <Link
-                    href={activeTab === 'news' ? '/events' : '/publications'}
-                    className="group inline-flex items-center gap-1.5 text-xs font-semibold text-[#0066cc] hover:text-[#0071e3] transition-colors"
-                  >
-                    <span>
-                      {activeTab === 'news' ? 'All Events & News' : 'Complete Publication List'}
-                    </span>
-                    <ArrowRight weight="bold" className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                  </Link>
-                </div>
-
-              </div>
-            </div>
+                  </svg>
+                </span>
+              </h2>
+            </Reveal>
           </div>
-
+          <HeroLatestDrawer
+            news={allUpdates.map((u) => ({ id: u.id, title: u.title, when: fmtDay(u.sortDate), kind: u.badge, href: u.href, external: u.external, summary: u.detail ? truncateWords(u.detail, 120) : '' }))}
+            papers={recentResearch.map((p) => {
+              const [year, ...venue] = String(p.meta).split(' · ');
+              return { id: p.id, title: p.title, when: venue.join(' · ') ? `${year} · ${venue.join(' · ')}` : year, kind: '', href: p.href, external: p.external, summary: p.detail ? String(p.detail) : '' };
+            })}
+          />
         </div>
-      </motion.div>
+      </section>
 
-    </section>
+    </>
   );
 }
 

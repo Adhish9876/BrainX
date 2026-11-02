@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Reveal from '@/components/home/Reveal';
+import Link from 'next/link';
+import { House } from 'lucide-react';
 import Gallery from '@/components/public/Gallery';
 import { getContent } from '@/lib/content';
 
@@ -12,32 +13,42 @@ export const metadata: Metadata = {
 
 export default function PicturesPage() {
   const { pictures } = getContent();
+  // Lab photographs for the hero; placeholders show until some are uploaded
+  const photos = pictures.flatMap((group) => group.images).slice(10, 12);
+  const fallback = pictures.flatMap((group) => group.images);
+  const hero = [photos[0] ?? fallback[0], photos[1] ?? fallback[1]];
 
   return (
-    <div className="relative isolate overflow-x-clip bg-white">
-      {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative isolate -mt-16 overflow-hidden pt-16 sm:-mt-20 sm:pt-20 md:-mt-24 md:pt-24">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 select-none">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/pictures_bg.png"
-            alt=""
-            draggable={false}
-            className="h-full w-full object-cover object-left opacity-60 saturate-[0.85]"
-          />
-          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-white to-transparent" />
+    <div className="relative isolate bg-white">
+      <section aria-labelledby="pictures-heading" className="relative z-10 bg-[#111318] text-white lg:h-[24rem]">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          {hero[0] ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={hero[0]} alt="" draggable={false} className="h-full w-full object-cover opacity-35 grayscale" />
+          ) : null}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#111318] via-[#111318]/70 to-transparent" />
         </div>
 
-        <div className="shell pb-2 pt-4 sm:pb-3 sm:pt-6 md:pb-4 md:pt-8">
-          <Reveal>
-            <h1 className="max-w-4xl font-display text-3xl font-extrabold leading-[1.05] tracking-tight text-[#1d1d1f] sm:text-5xl lg:text-7xl">
-              Moments from the lab.
+        <div className="shell relative flex h-full flex-col justify-start gap-10 pb-14 pt-8 lg:gap-14">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-white/85">
+            <Link href="/" aria-label="Home" className="hover:text-white">
+              <House className="h-4 w-4" aria-hidden />
+            </Link>
+            <span aria-hidden="true" className="text-white/50">/</span>
+            <span>Pictures</span>
+          </nav>
+
+          <div className="max-w-3xl lg:max-w-[60%]">
+            <p className="bx-heavy text-lg uppercase text-[#ff5a2c] sm:text-xl">Our pictures</p>
+            <h1 id="pictures-heading" className="bx-heavy mt-3 text-[2.9rem] leading-[1.02] sm:text-[3.6rem] lg:text-[4.3rem]">
+              Moments from the&nbsp;lab.
             </h1>
-          </Reveal>
+          </div>
         </div>
+
       </section>
 
-      <div className="pb-24 md:pb-28">
+      <div className="pb-24 pt-12 md:pb-28 md:pt-16">
         <Gallery groups={pictures} />
       </div>
     </div>

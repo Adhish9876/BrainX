@@ -265,3 +265,78 @@
 @media (prefers-reduced-motion: reduce) {
   .bx-fade-in { animation: none; }
 }
+
+/* The EEG line drawn under the accent word in the hero headline */
+@keyframes bx-reveal {
+  from { clip-path: inset(-20% 100% -20% 0); }
+  to { clip-path: inset(-20% -2% -20% 0); }
+}
+/* Wiped in from the left (a plain reveal; a dash animation draws short when the stroke is non-scaling) */
+.bx-reveal { animation: bx-reveal 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.5s both; }
+@media (prefers-reduced-motion: reduce) {
+  .bx-reveal { animation: none; }
+}
+
+/* EEG trace on the home page: the strip is two tiles wide, so moving it by half its width loops seamlessly */
+@keyframes bx-eeg-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.bx-eeg { animation: bx-eeg-drift 60s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bx-eeg { animation: none; }
+}
+
+/* Soft breathing glow behind the active Updates / Papers tab (kept small so it stays inside the tab track) */
+@keyframes bx-tab-glow {
+  0%, 100% { box-shadow: 0 1px 2px rgba(11,16,32,0.12), 0 0 6px 0 rgba(10,132,216,0.30); }
+  50% { box-shadow: 0 1px 2px rgba(11,16,32,0.12), 0 0 9px 1px rgba(224,112,47,0.34); }
+}
+.bx-tab-glow { animation: bx-tab-glow 3.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bx-tab-glow { animation: none; box-shadow: 0 1px 2px rgba(11,16,32,0.12), 0 0 6px 0 rgba(10,132,216,0.30); }
+}
+
+/* Update entries rise in one after another; the newest timeline dot sends out a slow ripple */
+@keyframes bx-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.bx-rise { animation: bx-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes bx-ripple {
+  0% { transform: scale(1); opacity: 0.45; }
+  100% { transform: scale(3); opacity: 0; }
+}
+.bx-ripple { animation: bx-ripple 2.4s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .bx-rise, .bx-ripple { animation: none; }
+}
+
+
+/* Public pages: content headings in the editorial serif, to match the page heroes (header, footer and small labels keep the sans) */
+
+/* Heavy, extended grotesque used for big statements (Research page) */
+.bx-heavy {
+  font-family: var(--font-archivo), var(--font-geist), system-ui, sans-serif;
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* Event ticket: a half-circle bitten out of the top and bottom edge where the stub is torn off */
+@media (min-width: 1024px) {
+  .bx-ticket {
+    -webkit-mask-image: radial-gradient(circle 17px at 44% 0, #0000 97%, #000), radial-gradient(circle 17px at 44% 100%, #0000 97%, #000);
+    -webkit-mask-composite: source-in;
+    mask-image: radial-gradient(circle 17px at 44% 0, #0000 97%, #000), radial-gradient(circle 17px at 44% 100%, #0000 97%, #000);
+    mask-composite: intersect;
+  }
+}
+
+/* Small ticket: half-circle bites out of the top and bottom edge where the stub meets the main part */
+.bx-stub {
+  -webkit-mask-image: radial-gradient(circle 8px at 3.6rem 0, #0000 96%, #000), radial-gradient(circle 8px at 3.6rem 100%, #0000 96%, #000);
+  -webkit-mask-composite: source-in;
+  mask-image: radial-gradient(circle 8px at 3.6rem 0, #0000 96%, #000), radial-gradient(circle 8px at 3.6rem 100%, #0000 96%, #000);
+  mask-composite: intersect;
+}

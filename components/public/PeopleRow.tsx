@@ -80,12 +80,12 @@ function PersonCard({
         <MemberPortrait
           member={member}
           zoomOnHover
-          className="group aspect-[4/5] w-full rounded-[1.75rem] border border-slate-200/80 shadow-[0_2px_4px_rgba(11,16,32,0.04),0_14px_24px_-18px_rgba(11,16,32,0.3)]"
+          className="group aspect-[4/5] w-full rounded-none border-2 border-[#15171c]"
           initialsClassName={scale.initials}
         />
 
         {/* Legibility fade for the text below */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 rounded-b-[1.75rem] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5  bg-gradient-to-t from-black/75 via-black/35 to-transparent" />
 
         <div className={`absolute inset-x-0 bottom-0 text-white ${scale.pad}`}>
           <p className={`font-display font-bold leading-snug tracking-tight drop-shadow-sm ${scale.name}`}>
@@ -102,7 +102,7 @@ function PersonCard({
               type="button"
               onClick={onToggle}
               aria-expanded={open}
-              className={`mt-3.5 inline-flex items-center rounded-full bg-white font-semibold text-[#1d1d1f] ${scale.button} shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40 cursor-pointer`}
+              className={`mt-3.5 inline-flex items-center rounded-none border-l-4 border-[#ff5a2c] bg-white font-semibold text-[#1d1d1f] ${scale.button} shadow-[0_10px_24px_-10px_rgba(0,0,0,0.6)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/40 cursor-pointer`}
             >
               {open ? 'Close' : 'Discover more'}
             </button>
@@ -112,7 +112,7 @@ function PersonCard({
 
       {/* Bio panel that opens to the side */}
       <div
-        className={`relative ml-5 flex min-w-0 flex-col self-start rounded-[1.75rem] bg-slate-50/80 p-6 transition-opacity duration-500 sm:p-8 lg:max-h-[calc(var(--card-base)*1.45)] ${
+        className={`relative ml-5 flex min-w-0 flex-col self-start rounded-none border-2 border-[#15171c] bg-white p-6 transition-opacity duration-500 sm:p-8 lg:max-h-[calc(var(--card-base)*1.45)] ${
           open ? 'opacity-100 delay-200' : 'pointer-events-none opacity-0'
         }`}
         style={{
@@ -144,7 +144,7 @@ function PersonCard({
                   href={member.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group mt-5 inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#1d1d1f] transition-all hover:border-[#1d1d1f] hover:bg-[#1d1d1f] hover:text-white"
+                  className="group mt-5 inline-flex items-center gap-1.5 rounded-none border-l-4 border-[#ff5a2c] border-y border-r border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#1d1d1f] transition-all hover:border-[#1d1d1f] hover:bg-[#1d1d1f] hover:text-white"
                 >
                   View profile
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence, useScroll, useMotionValueEvent } from 'motion/react';
@@ -155,9 +155,21 @@ const nodeVariants = {
   },
 };
 
-export default function WhatWeDo() {
+/** The width the board's drawings were laid out for; beside the updates panel it is scaled down from this */
+const BOARD_DESIGN_W = 1240;
+
+export default function WhatWeDo({ aside }: { aside?: ReactNode }) {
   const [hoveredPillar, setHoveredPillar] = useState<Pillar | null>(null);
   const [isUnlocked, setIsUnlocked] = useState(false);
+  const boardBox = useRef<HTMLDivElement>(null);
+  const [boardScale, setBoardScale] = useState(0.7);
+  useEffect(() => {
+    const el = boardBox.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setBoardScale(el.clientWidth / BOARD_DESIGN_W));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const containerRef = useRef<HTMLElement>(null);
 
   // Track when the section crosses a clear scroll threshold
@@ -181,19 +193,35 @@ export default function WhatWeDo() {
       ref={containerRef}
       id="what-we-do"
       aria-labelledby="what-heading"
-      className="relative isolate bg-white lg:bg-[#0b1020] min-h-0 lg:min-h-[92svh] flex flex-col justify-center items-center py-8 lg:py-10 border-t border-ink/10 lg:border-white/10 overflow-hidden"
+      className="relative isolate flex min-h-0 flex-col items-center justify-center overflow-hidden bg-[#f3f5f9] bg-[radial-gradient(#15171c1f_1px,transparent_1px)] bg-[length:22px_22px] py-12 lg:min-h-[92svh] lg:py-16"
     >
-      {/* Soft brand-coloured light behind the board (desktop only) */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden lg:block">
-        <div className="absolute -left-40 top-1/4 h-[34rem] w-[34rem] rounded-full bg-sky-500/25 blur-[120px]" />
-        <div className="absolute -right-40 bottom-0 h-[32rem] w-[32rem] rounded-full bg-orange-400/20 blur-[120px]" />
+      <div className="mb-8 flex w-full max-w-[84rem] items-end justify-between gap-4 border-b-2 border-[#15171c] px-4 pb-4 sm:px-8 lg:mb-10 lg:px-12">
+        <div>
+          <p className="bx-heavy text-base uppercase text-[#1f63d1] sm:text-lg">What we study</p>
+          <p className="bx-heavy mt-1 text-[1.7rem] leading-[1.05] text-[#15171c] sm:text-[2.6rem]">Our research domains</p>
+        </div>
+        <Link
+          href="/research"
+          className="group mb-1 hidden items-center gap-5 border-l-[5px] border-[#ff5a2c] bg-[#15171c] py-3 pl-4 pr-4 text-white transition-colors hover:bg-[#ff5a2c] sm:flex"
+        >
+          <span className="bx-heavy text-xs uppercase">All research</span>
+          <ArrowUpRight weight="bold" className="h-4 w-4" aria-hidden />
+        </Link>
       </div>
 
-      <div className="w-full flex items-center justify-center px-4 sm:px-8 lg:px-12">
+      
+
+      <div className={`w-full mx-auto px-4 sm:px-8 lg:px-12 ${aside ? 'lg:grid lg:max-w-[108rem] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-stretch lg:gap-8 xl:gap-12' : 'flex items-center justify-center'}`}>
         {/* ── DESKTOP WHITEBOARD CANVAS (Slightly smaller with generous framing) ── */}
+        {/* With the updates panel beside it, the whole board is scaled down as one piece (its drawings keep their proportions) */}
         <div
-          style={{ maxWidth: 'min(86vw, calc(82svh * 1672 / 941))' }}
-          className="hidden lg:block relative mx-auto w-full aspect-[1672/941] select-none"
+          ref={boardBox}
+          className={aside ? 'hidden self-start lg:block relative w-full aspect-[1672/941]' : 'contents'}
+          style={aside ? { maxWidth: 'min(100%, calc(78svh * 1672 / 941))' } : undefined}
+        >
+        <div
+          style={aside ? { width: BOARD_DESIGN_W, transform: `scale(${boardScale})`, transformOrigin: '0 0' } : { maxWidth: 'min(86vw, calc(82svh * 1672 / 941))' }}
+          className={`hidden lg:block aspect-[1672/941] select-none ${aside ? 'absolute left-0 top-0' : 'relative mx-auto w-full'}`}
         >
           {/* Whiteboard background image in exact native aspect ratio */}
           {/* Solid white backing: the board photo is semi-transparent, so on the black page it would turn grey */}
@@ -204,7 +232,7 @@ export default function WhatWeDo() {
             fill
             priority
             sizes="90vw"
-            className="pointer-events-none object-contain drop-shadow-[0_20px_40px_rgba(11,16,32,0.10)]"
+            className="pointer-events-none object-contain drop-shadow-[0_26px_34px_rgba(21,23,28,0.28)]"
           />
 
           {/* Inner whiteboard drawing surface (avoids silver frame & bottom marker tray) */}
@@ -381,6 +409,10 @@ export default function WhatWeDo() {
             </div>
           </div>
         </div>
+
+        </div>
+
+        {aside ? <div className="hidden lg:flex lg:flex-col lg:justify-end">{aside}</div> : null}
 
         {/* ── MOBILE / TABLET VIEW ── */}
         <div className="lg:hidden w-full max-w-[76rem] mx-auto px-4 sm:px-6">

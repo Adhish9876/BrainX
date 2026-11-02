@@ -13,7 +13,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <SkipRestoreAnimations />
       <ScrollToTopOnNavigate />
       <SiteHeader site={site} />
-      <main id="main" className="flex-1">
+      <main id="main" className="bx-pages flex-1">
         {children}
       </main>
       <SiteFooter site={site} />

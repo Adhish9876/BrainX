@@ -7,7 +7,22 @@
     "venue": "BrainX Lab, IIITDM Kancheepuram",
     "description": "This is a placeholder event. Replace it from the admin page with a real event: its title, date, time, venue, a short description, an image and an optional link.",
     "image": "/media/pictures/demo_pic/photo-01.webp",
-    "tags": ["Open House"],
+    "tags": [
+      "Open House"
+    ],
+    "link": ""
+  },
+  {
+    "id": "event-placeholder-past-2025",
+    "title": "Placeholder Event: Past Workshop on EEG Signal Processing",
+    "date": "2025-09-12",
+    "time": "2:00 PM – 5:00 PM",
+    "venue": "BrainX Lab, IIITDM Kancheepuram",
+    "description": "This is a placeholder past event. It shows how an event that has already happened appears as a small torn ticket. Replace it from the admin page with a real event.",
+    "image": "/media/pictures/demo_pic/photo-03.webp",
+    "tags": [
+      "Workshop"
+    ],
     "link": ""
   }
 ]
