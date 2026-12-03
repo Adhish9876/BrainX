@@ -9,7 +9,8 @@
       "EEG",
       "Machine Learning"
     ],
-    "link": "https://www.sciencedirect.com/science/article/pii/S174680942501701X?via%3Dihub"
+    "link": "https://www.sciencedirect.com/science/article/pii/S174680942501701X?via%3Dihub",
+    "type": "journal"
   },
   {
     "id": "news-anrf-grant-2025",
@@ -21,7 +22,8 @@
       "ANRF",
       "Biofeedback"
     ],
-    "link": ""
+    "link": "",
+    "type": "grant"
   },
   {
     "id": "news-bbr-publication-2025",
@@ -33,7 +35,8 @@
       "BCI",
       "Imagined Speech"
     ],
-    "link": "https://www.sciencedirect.com/science/article/abs/pii/S0166432825002384"
+    "link": "https://www.sciencedirect.com/science/article/abs/pii/S0166432825002384",
+    "type": "journal"
   },
   {
     "id": "news-icassp-publication-2025",
@@ -45,6 +48,7 @@
       "ICASSP",
       "Emotion Recognition"
     ],
-    "link": "https://ieeexplore.ieee.org/document/10890528"
+    "link": "https://ieeexplore.ieee.org/document/10890528",
+    "type": "conference"
   }
 ]

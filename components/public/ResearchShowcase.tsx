@@ -20,222 +20,291 @@ function cleanTags(tags: string[]): string[] {
   return filtered.length > 0 ? filtered : tags;
 }
 
-const BLUE = '#6b9bff';
-const ORANGE = '#ff7a4d';
+/* Each theme gets its own picture, drawn the way the work actually looks rather than as a generic dashboard:
+   a chart-recorder printout for BCI, a printed emotion map for affective computing, the view inside a headset for biofeedback. */
 
-/** A looping trace: `cycles` whole waves per `len`, so sliding it by one `len` repeats seamlessly */
-function wavePath(cycles: number, amp: number, len: number, y: number, x0: number): string {
+const INK = '#1b1d22';
+const HAND = { fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic' } as const;
+
+/** Repeatable pseudo-random numbers, so the server and the browser draw the same traces. */
+function rand(i: number): number {
+  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * One EEG channel that repeats every `len` pixels (so it can scroll forever): a rhythm of `mu` cycles, slower drift and
+ * smoothed noise. `erd` dims the rhythm between two x positions, the way the mu rhythm drops when a movement is imagined.
+ */
+function eegTrace(seed: number, len: number, y: number, amp: number, mu: number, erd?: [number, number]): string {
+  const n = Math.round(len / 2);
+  const raw = Array.from({ length: n }, (_, k) => rand(seed * 1000 + k) - 0.5);
+  const noise = raw.map((_, k) => (raw[(k - 1 + n) % n] + 2 * raw[k] + raw[(k + 1) % n]) / 4);
   const pts: string[] = [];
-  for (let i = 0; i <= len * 2; i += 3) {
-    const a = (i / len) * Math.PI * 2 * cycles;
-    const v = Math.sin(a) + 0.3 * Math.sin(a * 3 + 1);
-    pts.push(`${i === 0 ? 'M' : 'L'}${(x0 + i).toFixed(1)} ${(y + v * amp).toFixed(1)}`);
+  for (let i = 0; i <= n * 2; i++) {
+    const k = i % n;
+    const t = (k / n) * Math.PI * 2;
+    let m = 1;
+    if (erd) {
+      const x = k * 2;
+      if (x > erd[0] && x < erd[1]) m = 1 - 0.72 * Math.sin(((x - erd[0]) / (erd[1] - erd[0])) * Math.PI) ** 2;
+    }
+    const v = m * (0.6 * Math.sin(t * mu + seed) + 0.2 * Math.sin(t * (mu * 2 + 5) + seed * 2)) + 0.3 * Math.sin(t * 3 + seed) + 1.3 * noise[k];
+    pts.push(`${i ? 'L' : 'M'}${i * 2} ${(y + v * amp).toFixed(1)}`);
   }
-  return pts.join(' ');
+  return pts.join('');
 }
 
-function Flow({ len, dur }: { len: number; dur: number }) {
-  return (
-    <animateTransform
-      attributeName="transform"
-      type="translate"
-      from="0 0"
-      to={`${-len} 0`}
-      dur={`${dur}s`}
-      repeatCount="indefinite"
-    />
-  );
-}
-
-const SCENE_TEXT = 'font-mono text-[15px] uppercase tracking-[0.1em]';
-
-/** Scene 1: scalp electrodes -> live channels -> decoder network -> intent */
+/** Scene 1, BCI: a chart-recorder printout scrolling past, with the cue marked and the mu drop circled by hand. */
 function BciScene() {
-  const electrodes: [number, number, boolean][] = [
-    [-30, -76, false], [30, -76, false],
-    [-52, -40, false], [0, -42, false], [52, -40, false],
-    [-62, 0, true], [0, 0, false], [62, 0, true],
-    [-52, 40, false], [0, 42, false], [52, 40, false],
-    [-30, 76, false], [30, 76, false],
+  const len = 700;
+  const rows = [
+    { name: 'Fz', y: 125, seed: 1, erd: undefined },
+    { name: 'C3', y: 200, seed: 2, erd: undefined },
+    { name: 'Cz', y: 275, seed: 3, erd: undefined },
+    { name: 'C4', y: 350, seed: 4, erd: [130, 330] as [number, number] },
+    { name: 'Pz', y: 425, seed: 5, erd: undefined },
   ];
-  const rows = [190, 232, 274, 316];
-  const out = [
-    { label: 'Left hand', y: 196, w: [26, 110, 40, 26], d: 6 },
-    { label: 'Right hand', y: 250, w: [120, 40, 70, 120], d: 7.5 },
-    { label: 'Rest', y: 304, w: [20, 30, 24, 20], d: 5 },
-  ];
-  const layers = [
-    [200, 232, 264, 296],
-    [190, 222, 254, 286, 318],
-    [214, 250, 286],
-  ];
+  const cue = 110;
+  const marks = (dx: number) => (
+    <g key={dx} transform={`translate(${dx} 0)`}>
+      <line x1={cue} y1="70" x2={cue} y2="470" stroke="#b3261e" strokeWidth="1.4" strokeDasharray="6 5" />
+      <text x={cue + 8} y="86" fill="#b3261e" fontSize="17" style={HAND}>
+        cue: imagine left hand
+      </text>
+      <path
+        d="M140 352 C150 322 330 318 338 344 C346 372 170 384 146 362 C134 350 152 330 196 326"
+        fill="none"
+        stroke="#1f4fd1"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <text x="262" y="402" fill="#1f4fd1" fontSize="17" style={HAND}>
+        mu rhythm drops here
+      </text>
+    </g>
+  );
   return (
-    <svg viewBox="0 100 800 300" className="h-full w-full" role="img" aria-label="EEG electrodes feeding a decoder that outputs movement intent">
+    <svg viewBox="0 0 800 500" className="h-full w-full" role="img" aria-label="An EEG printout scrolling past: after the cue to imagine a left-hand movement, the rhythm over C4 drops">
       <defs>
-        <clipPath id="bci-clip"><rect x="250" y="160" width="190" height="180" /></clipPath>
+        <pattern id="bci-grid-s" width="10" height="10" patternUnits="userSpaceOnUse">
+          <path d="M10 0 H0 V10" fill="none" stroke="#e3a99b" strokeOpacity="0.35" strokeWidth="0.6" />
+        </pattern>
+        <pattern id="bci-grid-l" width="50" height="50" patternUnits="userSpaceOnUse">
+          <rect width="50" height="50" fill="url(#bci-grid-s)" />
+          <path d="M50 0 H0 V50" fill="none" stroke="#d98576" strokeOpacity="0.5" strokeWidth="1" />
+        </pattern>
+        <clipPath id="bci-paper">
+          <rect x="80" y="40" width="700" height="440" />
+        </clipPath>
       </defs>
 
-      {/* scalp */}
-      <g transform="translate(130 250)">
-        <circle r="96" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="1.5" />
-        <path d="M-14 -94 L0 -112 L14 -94" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="1.5" />
-        <path d="M-96 -12 q-10 12 0 24 M96 -12 q10 12 0 24" fill="none" stroke="white" strokeOpacity="0.35" strokeWidth="1.5" />
-        {electrodes.map(([x, y, hot], i) => (
-          <g key={i}>
-            {hot ? (
-              <circle cx={x} cy={y} r="5" fill="none" stroke={ORANGE} strokeWidth="1.5">
-                <animate attributeName="r" values="5;26" dur="2.4s" begin={`${i * 0.2}s`} repeatCount="indefinite" />
-                <animate attributeName="opacity" values="0.9;0" dur="2.4s" begin={`${i * 0.2}s`} repeatCount="indefinite" />
-              </circle>
-            ) : null}
-            <circle cx={x} cy={y} r="4.5" fill={hot ? ORANGE : BLUE} fillOpacity={hot ? 1 : 0.55}>
-              {!hot ? (
-                <animate attributeName="fill-opacity" values="0.3;0.9;0.3" dur={`${2.2 + (i % 4) * 0.5}s`} repeatCount="indefinite" />
-              ) : null}
-            </circle>
-          </g>
-        ))}
+      <rect width="800" height="500" fill="#f5efe0" />
+      <g clipPath="url(#bci-paper)">
+        <g>
+          <animateTransform attributeName="transform" type="translate" from="80 0" to={`${80 - len} 0`} dur="16s" repeatCount="indefinite" />
+          <rect x="0" y="40" width={len * 2} height="440" fill="url(#bci-grid-l)" />
+          {rows.map((r) => (
+            <path key={r.name} d={eegTrace(r.seed, len, r.y, 13, 46, r.erd)} fill="none" stroke={INK} strokeWidth="1.25" strokeLinejoin="round" />
+          ))}
+          {marks(0)}
+          {marks(len)}
+        </g>
       </g>
 
-      {/* channels */}
-      <g clipPath="url(#bci-clip)" fill="none" strokeWidth="1.6" strokeLinecap="round">
-        {rows.map((y, i) => (
-          <g key={y}>
-            <path d={wavePath(3 + i * 2, 11 - i, 190, y, 250)} stroke={i === 1 || i === 2 ? ORANGE : BLUE} strokeOpacity="0.9">
-              <Flow len={190} dur={3 + i * 0.6} />
-            </path>
-          </g>
-        ))}
-      </g>
-      <text x="250" y="150" className={`${SCENE_TEXT} fill-white/50`}>Live channels</text>
-
-      {/* decoder */}
-      <g stroke="white" strokeOpacity="0.14" strokeWidth="1">
-        {layers[0].map((a) => layers[1].map((b) => <line key={`${a}-${b}`} x1="470" y1={a} x2="520" y2={b} />))}
-        {layers[1].map((a) => layers[2].map((b) => <line key={`${a}-${b}x`} x1="520" y1={a} x2="570" y2={b} />))}
-      </g>
-      {layers.map((ys, li) =>
-        ys.map((y, ni) => (
-          <circle key={`${li}-${ni}`} cx={470 + li * 50} cy={y} r="5" fill="#111318" stroke={BLUE} strokeWidth="1.5">
-            <animate attributeName="fill" values={`#111318;${li === 2 ? ORANGE : BLUE};#111318`} dur={`${3 + ((li + ni) % 3)}s`} begin={`${ni * 0.4}s`} repeatCount="indefinite" />
-          </circle>
-        )),
-      )}
-      <text x="470" y="150" className={`${SCENE_TEXT} fill-white/50`}>Decoder</text>
-
-      {/* intent */}
-      <text x="620" y="150" className={`${SCENE_TEXT} fill-white/50`}>Intent</text>
-      {out.map((o) => (
-        <g key={o.label}>
-          <text x="620" y={o.y} className={`${SCENE_TEXT} fill-white/80`}>{o.label}</text>
-          <rect x="620" y={o.y + 10} width="150" height="6" rx="3" fill="white" fillOpacity="0.1" />
-          <rect x="620" y={o.y + 10} height="6" rx="3" fill={o.label === 'Right hand' ? ORANGE : BLUE}>
-            <animate attributeName="width" values={o.w.join(';')} dur={`${o.d}s`} repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.2 1;0.4 0 0.2 1;0.4 0 0.2 1" keyTimes="0;0.4;0.75;1" />
-          </rect>
+      {/* the margin of the printout: channel names, the pens, a calibration mark */}
+      <rect x="0" y="0" width="80" height="500" fill="#f5efe0" />
+      <line x1="80" y1="40" x2="80" y2="480" stroke={INK} strokeOpacity="0.5" />
+      {rows.map((r) => (
+        <g key={r.name}>
+          <text x="22" y={r.y + 6} fill={INK} fontSize="18" fontWeight="700" fontFamily="ui-monospace, monospace">
+            {r.name}
+          </text>
+          <path d={`M792 ${r.y - 6} L778 ${r.y} L792 ${r.y + 6} Z`} fill={INK} />
         </g>
       ))}
+      <g transform="translate(640 462)" fill="none" stroke={INK} strokeWidth="1.4">
+        <path d="M0 0 V-25 M0 0 H100" />
+        <text x="6" y="-12" fill={INK} stroke="none" fontSize="12" fontFamily="ui-monospace, monospace">
+          50µV
+        </text>
+        <text x="74" y="13" fill={INK} stroke="none" fontSize="12" fontFamily="ui-monospace, monospace">
+          1 s
+        </text>
+      </g>
     </svg>
   );
 }
 
-/** Scene 2: frequency bands -> valence / arousal */
+/** Scene 2, affective computing: a two-colour print of a scalp map beside the valence–arousal circle, a mood drifting round it. */
 function AffectScene() {
-  const bands = [
-    { name: 'δ  0.5–4 Hz', cycles: 1, amp: 16, color: '#4d8bf0' },
-    { name: 'θ  4–8 Hz', cycles: 2, amp: 13, color: '#6b9bff' },
-    { name: 'α  8–13 Hz', cycles: 4, amp: 11, color: '#9ab6ff' },
-    { name: 'β  13–30 Hz', cycles: 7, amp: 8, color: '#ff9a6b' },
-    { name: 'γ  30+ Hz', cycles: 12, amp: 5, color: ORANGE },
+  const words: [string, number][] = [
+    ['excited', 50],
+    ['happy', 15],
+    ['content', -25],
+    ['calm', -70],
+    ['tired', -115],
+    ['sad', -160],
+    ['upset', 160],
+    ['tense', 115],
   ];
+  const mood = 'M70 -55 C110 -20 95 30 60 55 C25 80 -35 70 -60 40 C-90 5 -75 -45 -40 -70 C-5 -95 40 -85 70 -55 Z';
   return (
-    <svg viewBox="0 0 800 500" className="h-full w-full" role="img" aria-label="EEG frequency bands mapped onto a valence and arousal plane">
+    <svg viewBox="0 0 800 500" className="h-full w-full" role="img" aria-label="A scalp map of frontal activity beside a circle of emotions, with a mood point moving between them">
       <defs>
-        <clipPath id="aff-clip"><rect x="150" y="60" width="350" height="380" /></clipPath>
+        <filter id="aff-soft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="16" />
+        </filter>
+        <filter id="aff-grain">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" />
+          <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.08 0" />
+        </filter>
+        <clipPath id="aff-head">
+          <circle r="120" />
+        </clipPath>
       </defs>
-      <g clipPath="url(#aff-clip)" fill="none" strokeWidth="1.6" strokeLinecap="round">
-        {bands.map((b, i) => (
-          <path key={b.name} d={wavePath(b.cycles, b.amp, 350, 100 + i * 75, 150)} stroke={b.color}>
-            <Flow len={350} dur={6 - i * 0.7} />
-          </path>
+
+      <rect width="800" height="500" fill="#24305e" />
+
+      {/* scalp map, seen from above */}
+      <g transform="translate(200 255)">
+        <path d="M-16 -118 L0 -140 L16 -118" fill="#f3e9d6" />
+        <ellipse cx="-122" cy="0" rx="10" ry="22" fill="#f3e9d6" />
+        <ellipse cx="122" cy="0" rx="10" ry="22" fill="#f3e9d6" />
+        <circle r="120" fill="#f3e9d6" />
+        <g clipPath="url(#aff-head)" filter="url(#aff-soft)" style={{ mixBlendMode: 'multiply' }}>
+          <circle cx="-48" cy="-62" r="56" fill="#ff6f91">
+            <animate attributeName="opacity" values="0.35;0.95;0.35" dur="7s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="48" cy="-62" r="56" fill="#ffc23f">
+            <animate attributeName="opacity" values="0.95;0.35;0.95" dur="7s" repeatCount="indefinite" />
+          </circle>
+          <circle cx="0" cy="60" r="70" fill="#7fb2ff" opacity="0.55" />
+        </g>
+        <g fill="none" stroke="#24305e" strokeOpacity="0.28" strokeWidth="1">
+          <ellipse cx="-48" cy="-60" rx="34" ry="28" />
+          <ellipse cx="-48" cy="-60" rx="58" ry="48" />
+          <ellipse cx="48" cy="-60" rx="34" ry="28" />
+          <ellipse cx="48" cy="-60" rx="58" ry="48" />
+          <ellipse cx="0" cy="62" rx="64" ry="42" />
+        </g>
+        {[[-48, -62], [48, -62], [0, -20], [-70, 10], [70, 10], [0, 40], [-40, 75], [40, 75]].map(([x, y]) => (
+          <circle key={`${x}${y}`} cx={x} cy={y} r="3" fill="#24305e" />
         ))}
+        <text y="168" textAnchor="middle" fill="#f3e9d6" fontSize="19" style={HAND}>
+          left vs right frontal activity
+        </text>
       </g>
-      {bands.map((b, i) => (
-        <text key={b.name} x="20" y={104 + i * 75} className="fill-white/60 font-mono text-[15px]">{b.name}</text>
-      ))}
 
-      <path d="M515 250 H545" stroke="white" strokeOpacity="0.4" strokeWidth="1.5" />
-      <path d="M540 244 L548 250 L540 256" fill="none" stroke="white" strokeOpacity="0.4" strokeWidth="1.5" />
-
-      <g transform="translate(630 250)">
-        <circle r="105" fill="white" fillOpacity="0.03" stroke="white" strokeOpacity="0.3" strokeWidth="1.5" />
-        <path d="M-105 0 H105 M0 -105 V105" stroke="white" strokeOpacity="0.2" strokeWidth="1" />
-        <text x="0" y="-116" textAnchor="middle" className={`${SCENE_TEXT} fill-white/60`}>Arousal</text>
-        <text x="0" y="128" textAnchor="middle" className={`${SCENE_TEXT} fill-white/40`}>Calm</text>
-        <text x="-112" y="4" textAnchor="end" className={`${SCENE_TEXT} fill-white/40`}>−</text>
-        <text x="112" y="4" className={`${SCENE_TEXT} fill-white/60`}>Valence</text>
-        <path
-          id="aff-path"
-          d="M-10 -60 C40 -85 80 -30 50 20 C20 70 -60 60 -60 10 C-60 -30 -35 -52 -10 -60 Z"
-          fill="none" stroke={BLUE} strokeOpacity="0.5" strokeWidth="1.2" strokeDasharray="3 5"
-        />
-        <circle r="16" fill={ORANGE} fillOpacity="0.2">
-          <animateMotion dur="9s" repeatCount="indefinite"><mpath href="#aff-path" /></animateMotion>
+      {/* the circle of feelings */}
+      <g transform="translate(565 245)">
+        <circle r="152" fill="none" stroke="#f3e9d6" strokeOpacity="0.85" strokeWidth="1.6" />
+        <circle r="150" fill="none" stroke="#ff6f91" strokeOpacity="0.6" strokeWidth="1.6" transform="translate(3 2)" />
+        <path d="M-152 0 H152 M0 -152 V152" stroke="#f3e9d6" strokeOpacity="0.3" strokeDasharray="3 6" />
+        {words.map(([w, deg]) => {
+          const r = 112;
+          const x = Math.cos((deg * Math.PI) / 180) * r;
+          const y = -Math.sin((deg * Math.PI) / 180) * r;
+          return (
+            <text key={w} x={x.toFixed(1)} y={(y + 6).toFixed(1)} textAnchor="middle" fill="#f3e9d6" fontSize="18" style={HAND}>
+              {w}
+            </text>
+          );
+        })}
+        <g fill="#f3e9d6" fillOpacity="0.55" fontSize="11" fontFamily="ui-monospace, monospace" letterSpacing="1.5">
+          <text y="-164" textAnchor="middle">HIGH AROUSAL</text>
+          <text y="176" textAnchor="middle">LOW AROUSAL</text>
+          <text x="146" y="-8" textAnchor="end">PLEASANT</text>
+          <text x="-146" y="-8">UNPLEASANT</text>
+        </g>
+        <path id="aff-mood" d={mood} fill="none" stroke="#f3e9d6" strokeOpacity="0.35" strokeWidth="1.2" strokeDasharray="2 6" />
+        <circle r="8" fill="#ff6f91" transform="translate(3 2)">
+          <animateMotion dur="12s" repeatCount="indefinite">
+            <mpath href="#aff-mood" />
+          </animateMotion>
         </circle>
-        <circle r="6" fill={ORANGE}>
-          <animateMotion dur="9s" repeatCount="indefinite"><mpath href="#aff-path" /></animateMotion>
+        <circle r="8" fill="#ffc23f">
+          <animateMotion dur="12s" repeatCount="indefinite">
+            <mpath href="#aff-mood" />
+          </animateMotion>
         </circle>
       </g>
+
+      <rect width="800" height="500" filter="url(#aff-grain)" />
     </svg>
   );
 }
 
-/** Scene 3: closed biofeedback loop around a breathing circle */
+/** Scene 3, immersive biofeedback: looking through a headset at a lake whose sun rises and sets with the breath. */
 function LoopScene() {
-  const nodes = [
-    { x: 400, y: 80, a: 'Sense', b: 'EEG · HRV · EDA' },
-    { x: 580, y: 250, a: 'Decode', b: 'Stress & load' },
-    { x: 400, y: 420, a: 'Adapt', b: 'VR scene' },
-    { x: 220, y: 250, a: 'Feedback', b: 'Breath pacing' },
-  ];
-  const orbit = 'M400 80 A170 170 0 0 1 570 250 A170 170 0 0 1 400 420 A170 170 0 0 1 230 250 A170 170 0 0 1 400 80';
+  const lens =
+    'M205 62 H595 A150 150 0 0 1 745 212 V298 A140 140 0 0 1 605 438 H522 Q478 438 458 398 Q400 322 342 398 Q322 438 278 438 H195 A140 140 0 0 1 55 298 V212 A150 150 0 0 1 205 62 Z';
+  const breath = { dur: '8s', repeatCount: 'indefinite', calcMode: 'spline', keyTimes: '0;0.5;1', keySplines: '0.45 0 0.55 1;0.45 0 0.55 1' } as const;
   return (
-    <svg viewBox="0 0 800 500" className="h-full w-full" role="img" aria-label="Closed loop of sensing, decoding, adapting and feedback around a breathing circle">
+    <svg viewBox="0 0 800 500" className="h-full w-full" role="img" aria-label="The view inside a VR headset: a lake at dusk whose sun rises as you breathe in and sets as you breathe out, with your heart rate shown">
       <defs>
-        <clipPath id="loop-clip"><rect x="340" y="300" width="120" height="50" /></clipPath>
+        <clipPath id="vr-lens">
+          <path d={lens} />
+        </clipPath>
+        <linearGradient id="vr-sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1f2a55" />
+          <stop offset="0.45" stopColor="#6a5a9c" />
+          <stop offset="0.72" stopColor="#f19f7c" />
+        </linearGradient>
+        <linearGradient id="vr-lake" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#e79a7e" />
+          <stop offset="1" stopColor="#2b2a55" />
+        </linearGradient>
+        <radialGradient id="vr-vignette" cx="0.5" cy="0.5" r="0.62">
+          <stop offset="0.7" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.45" />
+        </radialGradient>
       </defs>
-      <path d={orbit} fill="none" stroke="white" strokeOpacity="0.25" strokeWidth="1.5" strokeDasharray="4 7">
-        <animate attributeName="stroke-dashoffset" values="0;-44" dur="3s" repeatCount="indefinite" />
-      </path>
 
-      {/* breathing circle */}
-      <circle cx="400" cy="235" r="40" fill={ORANGE} fillOpacity="0.12" stroke={ORANGE} strokeWidth="1.5">
-        <animate attributeName="r" values="40;66;40" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" keyTimes="0;0.5;1" />
-      </circle>
-      <circle cx="400" cy="235" r="24" fill={BLUE} fillOpacity="0.18">
-        <animate attributeName="r" values="24;40;24" dur="6s" repeatCount="indefinite" calcMode="spline" keySplines="0.4 0 0.6 1;0.4 0 0.6 1" keyTimes="0;0.5;1" />
-      </circle>
-      <text x="400" y="239" textAnchor="middle" className={`${SCENE_TEXT} fill-white/80`}>Breathe</text>
+      <rect width="800" height="500" fill="#15171c" />
+      <rect x="0" y="222" width="70" height="56" rx="10" fill="#23262e" />
+      <rect x="730" y="222" width="70" height="56" rx="10" fill="#23262e" />
 
-      <g clipPath="url(#loop-clip)" fill="none" strokeWidth="1.5" strokeLinecap="round">
-        <path d={wavePath(4, 9, 120, 325, 340)} stroke={BLUE}>
-          <Flow len={120} dur={2.4} />
-        </path>
-      </g>
-
-      {nodes.map((n) => (
-        <g key={n.a} transform={`translate(${n.x} ${n.y})`}>
-          <rect x="-72" y="-24" width="144" height="48" rx="24" fill="#111318" stroke="white" strokeOpacity="0.4" strokeWidth="1.2" />
-          <text y="-3" textAnchor="middle" className={`${SCENE_TEXT} fill-white font-bold`}>{n.a}</text>
-          <text y="12" textAnchor="middle" className="fill-white/60 text-[13px]">{n.b}</text>
+      <g clipPath="url(#vr-lens)">
+        <rect width="800" height="500" fill="url(#vr-sky)" />
+        <circle cx="400" r="70" fill="#ffd9a6" opacity="0.25">
+          <animate attributeName="cy" values="300;228;300" {...breath} />
+        </circle>
+        <circle cx="400" r="38" fill="#ffe2b5">
+          <animate attributeName="cy" values="300;228;300" {...breath} />
+        </circle>
+        <path d="M40 300 L170 210 L250 262 L330 196 L430 280 L520 214 L640 286 L760 230 V330 H40 Z" fill="#8a78b4" />
+        <path d="M40 330 L120 270 L210 312 L300 258 L400 318 L470 286 L560 322 L660 268 L760 318 V340 H40 Z" fill="#4c4583" />
+        <rect x="40" y="330" width="720" height="120" fill="url(#vr-lake)" />
+        <ellipse cx="400" cy="352" rx="46" ry="5" fill="#ffe2b5" opacity="0.7">
+          <animate attributeName="rx" values="30;62;30" {...breath} />
+        </ellipse>
+        {[370, 388, 406].map((y, i) => (
+          <line key={y} x1={400 - 90 + i * 20} y1={y} x2={400 + 90 - i * 20} y2={y} stroke="#ffe2b5" strokeOpacity={0.45 - i * 0.12} strokeWidth="3" strokeLinecap="round">
+            <animate attributeName="x1" values={`${330 + i * 20};${290 + i * 20};${330 + i * 20}`} {...breath} />
+            <animate attributeName="x2" values={`${470 - i * 20};${510 - i * 20};${470 - i * 20}`} {...breath} />
+          </line>
+        ))}
+        <text x="400" y="128" textAnchor="middle" fill="#fdf1e2" fontSize="28" style={HAND}>
+          breathe in…
+          <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.42;0.5;0.92;1" dur="8s" repeatCount="indefinite" />
+        </text>
+        <text x="400" y="128" textAnchor="middle" fill="#fdf1e2" fontSize="28" style={HAND} opacity="0">
+          and out
+          <animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;0.42;0.5;0.92;1" dur="8s" repeatCount="indefinite" />
+        </text>
+        <g transform="translate(118 368)">
+          <rect width="150" height="44" rx="22" fill="#fdf8f1" fillOpacity="0.9" />
+          <path d="M28 18 a6 6 0 0 1 12 0 a6 6 0 0 1 12 0 q0 8 -12 16 q-12 -8 -12 -16 Z" fill="#e2553f">
+            <animate attributeName="opacity" values="1;0.55;1" dur="0.9s" repeatCount="indefinite" />
+          </path>
+          <text x="62" y="28" fill="#2b2a55" fontSize="16" fontWeight="700" fontFamily="ui-monospace, monospace">
+            68 bpm
+          </text>
         </g>
-      ))}
-
-      <circle r="14" fill={ORANGE} fillOpacity="0.25">
-        <animateMotion dur="8s" repeatCount="indefinite" path={orbit} />
-      </circle>
-      <circle r="6" fill={ORANGE}>
-        <animateMotion dur="8s" repeatCount="indefinite" path={orbit} />
-      </circle>
+        <rect width="800" height="500" fill="url(#vr-vignette)" />
+      </g>
+      <path d={lens} fill="none" stroke="#2c3039" strokeWidth="12" />
     </svg>
   );
 }
@@ -284,13 +353,13 @@ export default function ResearchShowcase({ research, photos = [] }: { research: 
   return (
     <div className="relative isolate bg-white">
       {/* ── Hero: dark photo, heavy type, one photo breaking out of the frame ── */}
-      <section aria-labelledby="research-hero-heading" className="relative z-10 bg-[#111318] text-white lg:h-[24rem]">
+      <section aria-labelledby="research-hero-heading" className="-mt-16 sm:-mt-20 md:-mt-24 relative z-10 bg-[#111318] pt-16 sm:pt-20 md:pt-24 text-white lg:h-[30rem]">
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
           <Photo src={photos[0]} tone="mono" className="h-full w-full opacity-35" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#111318] via-[#111318]/70 to-transparent" />
         </div>
 
-        <div className="shell relative flex h-full flex-col justify-start gap-10 pb-12 pt-8 lg:gap-14 lg:pb-14">
+        <div className="shell relative flex h-full flex-col justify-start gap-6 pb-12 pt-4 lg:gap-8 lg:pb-14">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-white/85">
             <Link href="/" aria-label="Home" className="hover:text-white">
               <House className="h-4 w-4" aria-hidden />
@@ -314,7 +383,7 @@ export default function ResearchShowcase({ research, photos = [] }: { research: 
       </section>
 
       {/* ── Statement ───────────────────────────────────────────────────── */}
-      <section className="shell pb-16 pt-16 md:pb-24 md:pt-24">
+      <section className="shell pb-12 pt-8 md:pb-16 md:pt-10">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
           <Reveal className="lg:col-span-5">
             <div className="aspect-[4/5] w-full overflow-hidden border-[3px] border-[#15171c] bg-[#111318]">
@@ -392,7 +461,7 @@ export default function ResearchShowcase({ research, photos = [] }: { research: 
 
                 <Reveal delay={0.1} className={`lg:col-span-7 ${flip ? 'lg:order-1' : ''}`}>
                   <div
-                    className={`aspect-[8/5] w-full overflow-hidden bg-[#0b0d11] p-2 sm:p-4 ${
+                    className={`aspect-[8/5] w-full overflow-hidden ${
                       dark
                         ? 'shadow-[10px_10px_0_#3b7bff] ring-1 ring-white/15'
                         : 'shadow-[10px_10px_0_#ff5a2c]'

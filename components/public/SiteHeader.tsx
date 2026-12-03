@@ -48,6 +48,8 @@ export default function SiteHeader({ site }: { site: Site }) {
 
   const showSolid = scrolled || open;
   const hiddenOnHome = isHome && !showSolid;
+  // Inner pages open on a dark hero: until you scroll, the bar blends into it (transparent, light text), then turns white
+  const merged = !isHome && !showSolid && NAV_ITEMS.some((item) => item.href !== '/' && isActive(pathname, item.href));
 
   return (
     <>
@@ -56,7 +58,9 @@ export default function SiteHeader({ site }: { site: Site }) {
           'sticky top-0 z-50 border-b transition-[background-color,border-color,box-shadow,opacity,transform] duration-200 ease-out',
           hiddenOnHome
             ? 'pointer-events-none -translate-y-full border-transparent bg-transparent opacity-0 shadow-none'
-            : showSolid
+            : merged
+              ? 'pointer-events-auto translate-y-0 border-transparent bg-transparent opacity-100 shadow-none'
+              : showSolid
               ? 'pointer-events-auto translate-y-0 border-ink/10 bg-white opacity-100 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]'
               : 'pointer-events-auto translate-y-0 border-transparent bg-transparent opacity-100 shadow-none',
         )}
@@ -77,7 +81,7 @@ export default function SiteHeader({ site }: { site: Site }) {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/brainx_lab_logo.png"
+              src={merged ? '/brainx_lab_logo_solid.png' : '/brainx_lab_logo.png'}
               alt=""
               className="h-10 w-auto shrink-0 object-contain sm:h-14 md:h-20"
             />
@@ -85,7 +89,7 @@ export default function SiteHeader({ site }: { site: Site }) {
             <img
               src="/iiit_header.png"
               alt="IIITDM Kancheepuram"
-              className="h-5 w-auto shrink-0 translate-y-1 object-contain sm:h-7 sm:translate-y-1.5 md:h-9 md:translate-y-2"
+              className={cn('h-5 w-auto shrink-0 translate-y-1 object-contain transition-[filter] duration-200 sm:h-7 sm:translate-y-1.5 md:h-9 md:translate-y-2', merged && 'brightness-0 invert')}
             />
             <span className="sr-only">{site.name}</span>
           </Link>
@@ -101,9 +105,13 @@ export default function SiteHeader({ site }: { site: Site }) {
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'py-1 text-[1.08rem] font-medium transition-colors xl:text-[1.14rem]',
-                    active
-                      ? 'text-[#1d9bf0]'
-                      : 'text-[#5b616e] hover:text-ink',
+                    merged
+                      ? active
+                        ? 'text-white underline decoration-[#ff5a2c] decoration-2 underline-offset-[10px]'
+                        : 'text-white/80 hover:text-white'
+                      : active
+                        ? 'text-[#1d9bf0]'
+                        : 'text-[#5b616e] hover:text-ink',
                   )}
                 >
                   {item.label}
@@ -115,16 +123,16 @@ export default function SiteHeader({ site }: { site: Site }) {
           {/* Mobile menu hamburger button */}
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200/90 bg-white/90 text-slate-900 shadow-2xs backdrop-blur-md transition-all hover:bg-slate-100 active:scale-95 cursor-pointer lg:hidden"
+            className={cn('inline-flex h-10 w-10 items-center justify-center rounded-lg border shadow-2xs backdrop-blur-md transition-all active:scale-95 cursor-pointer lg:hidden', merged ? 'border-white/40 bg-white/10 hover:bg-white/20' : 'border-slate-200/90 bg-white/90 hover:bg-slate-100')}
             aria-expanded={open}
             aria-controls="mobile-side-panel"
             aria-label="Open navigation menu"
             onClick={() => setOpen(true)}
           >
             <div className="flex h-3.5 w-4 flex-col justify-between">
-              <span className="h-[2px] w-full rounded-full bg-slate-800" />
-              <span className="h-[2px] w-full rounded-full bg-slate-800" />
-              <span className="h-[2px] w-full rounded-full bg-slate-800" />
+              <span className={cn('h-[2px] w-full rounded-full', merged ? 'bg-white' : 'bg-slate-800')} />
+              <span className={cn('h-[2px] w-full rounded-full', merged ? 'bg-white' : 'bg-slate-800')} />
+              <span className={cn('h-[2px] w-full rounded-full', merged ? 'bg-white' : 'bg-slate-800')} />
             </div>
           </button>
         </div>

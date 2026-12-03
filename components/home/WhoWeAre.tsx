@@ -2,13 +2,15 @@
 
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
-import { Award, BookOpen, CalendarDays, FileText, Landmark, Presentation } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Award, BookOpen, CalendarDays, FileText, Landmark, Presentation } from 'lucide-react';
 import { motion, useInView, useScroll, useTransform, useMotionValueEvent } from 'motion/react';
 import type { Member, Site, News, Event, Publication, PictureGroup } from '@/lib/types';
 import Reveal from './Reveal';
-import EventsImageCarousel from './EventsImageCarousel';
-import HeroLatestDrawer from './HeroLatestDrawer';
 import EegWave from './EegWave';
+import NewsCover, { coverFor } from './NewsCovers';
+import PhotoX from './PhotoX';
+import SectionHead from './SectionHead';
+import { NEWS_TYPE_LABELS } from '@/lib/types';
 import { isPlaceholder, truncateWords } from '@/lib/placeholder';
 
 type Props = {
@@ -19,6 +21,8 @@ type Props = {
   events: Event[];
   publications?: Publication[];
   pictures?: PictureGroup[];
+  teamCount?: number;
+  projectCount?: number;
 };
 
 function formatShortDate(dateStr: string): string {
@@ -96,6 +100,9 @@ const EEG_UNDERLINE = (() => {
   return d;
 })();
 
+/** The photograph beside the introduction: a real recording session in the lab. */
+const HERO_PHOTO = '/media/pictures/demo_pic/photo-02.webp';
+
 const pullUp = {
   hidden: {
     top: 110,
@@ -127,6 +134,8 @@ export default function WhoWeAre({
   events = [],
   publications = [],
   pictures = [],
+  teamCount = 0,
+  projectCount = 0,
 }: Props) {
   const [activeTab, setActiveTab] = useState<'news' | 'research'>('news');
   const [hasScrolled, setHasScrolled] = useState(false);
@@ -162,21 +171,25 @@ export default function WhoWeAre({
       sortDate: e.date || '',
       category: 'Event' as const,
       badge: 'Event',
+      type: 'event' as string | undefined,
       title: e.title,
       meta: formatShortDate(e.date) + (e.venue ? ` · ${e.venue}` : ''),
       detail: e.description,
       href: e.link || '/events',
+      image: e.image || undefined,
       external: Boolean(e.link && e.link.startsWith('http')),
     })),
     ...news.map((n) => ({
       id: n.id,
       sortDate: n.date || '',
       category: 'Update' as const,
-      badge: n.tags?.[0] || 'Update',
+      badge: n.type ? NEWS_TYPE_LABELS[n.type] : n.tags?.[0] || 'Update',
+      type: n.type || undefined as string | undefined,
       title: n.title,
       meta: formatShortDate(n.date),
       detail: n.description,
       href: n.link || '/events?tab=news',
+      image: n.image || undefined,
       external: Boolean(n.link && n.link.startsWith('http')),
     })),
   ]
@@ -205,75 +218,93 @@ export default function WhoWeAre({
     const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return m ? `${Number(m[3])} ${mon[Number(m[2]) - 1] ?? ''} ${m[1]}` : d;
   };
-  return (
-    <>
-      {/* ── 1. Hero: the lab's own photograph, full bleed, with the statement set over it ── */}
-      <section id="who-we-are" aria-labelledby="who-heading" className="relative isolate bg-[#0c0c0d]">
-        <div className="relative h-[min(calc(100svh-6rem),58rem)] min-h-[36rem] w-full">
-          <EventsImageCarousel events={realEvents} pictures={pictures} bleed />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{ background: 'linear-gradient(90deg, rgba(10,11,14,0.82) 0%, rgba(10,11,14,0.5) 38%, rgba(10,11,14,0) 70%)' }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5"
-            style={{ background: 'linear-gradient(0deg, rgba(10,11,14,0.8), rgba(10,11,14,0))' }}
-          />
-          <div className="pointer-events-none absolute inset-0 flex items-end lg:items-center">
-            <Reveal className="w-full px-5 pb-20 sm:px-8 lg:px-10 lg:pb-40 lg:pt-0 xl:px-14">
-              <p className="bx-heavy text-xs uppercase tracking-[0.12em] text-white/80 sm:text-sm">
-                {site.name} · {site.institution}
-              </p>
-              <h2
-                id="who-heading"
-                className={`${display} mt-4 max-w-[18ch] text-[2.3rem] leading-[1.04] text-white sm:text-[3.2rem] lg:text-[4.1rem]`}
-              >
-                Building <span className="whitespace-nowrap">brain–computer</span> interfaces for the{' '}
-                <span className="relative inline-block w-max whitespace-nowrap">
-                  <span className="pr-[0.04em]">
-                    <span style={{ color: '#3b7bff' }}>real</span> <span style={{ color: '#ff5a2c' }}>world.</span>
-                  </span>
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 300 36"
-                    preserveAspectRatio="none"
-                    className="bx-reveal absolute -bottom-[0.02em] left-0 h-[0.26em] w-full overflow-visible"
-                    fill="none"
-                  >
-                    <defs>
-                      <linearGradient id="bx-logo-grad" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
-                        <stop offset="0" stopColor="#3b7bff" />
-                        <stop offset="0.5" stopColor="#3b7bff" />
-                        <stop offset="0.5" stopColor="#ff5a2c" />
-                        <stop offset="1" stopColor="#ff5a2c" />
-                      </linearGradient>
-                    </defs>
-                    <path
-                      d={EEG_UNDERLINE}
-                      stroke="url(#bx-logo-grad)"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      vectorEffect="non-scaling-stroke"
-                    />
-                  </svg>
-                </span>
-              </h2>
-            </Reveal>
-          </div>
-          <HeroLatestDrawer
-            news={allUpdates.map((u) => ({ id: u.id, title: u.title, when: fmtDay(u.sortDate), kind: u.badge, href: u.href, external: u.external, summary: u.detail ? truncateWords(u.detail, 120) : '' }))}
-            papers={recentResearch.map((p) => {
-              const [year, ...venue] = String(p.meta).split(' · ');
-              return { id: p.id, title: p.title, when: venue.join(' · ') ? `${year} · ${venue.join(' · ')}` : year, kind: '', href: p.href, external: p.external, summary: p.detail ? String(p.detail) : '' };
-            })}
-          />
-        </div>
-      </section>
+  // The first two sentences of the lab's description are enough for the home page
+  const intro = (site.about.match(/[^.!?]+[.!?]+/g) ?? [site.about]).slice(0, 2).join(' ').trim();
+  const container = 'mx-auto w-full max-w-[92rem] px-5 sm:px-8 lg:px-12';
+  // Every lab photograph, for the X of tiles; the recording-session photo leads
+  const photoSet = [HERO_PHOTO, ...pictures.flatMap((g) => g.images)];
 
-    </>
+  return (
+    <section id="who-we-are" aria-labelledby="who-heading" className="relative isolate">
+      {/* ── Who we are: the photographs in a framed window, the statement beside them ── */}
+      <div className="bg-white">
+        <div className={`${container} grid items-center gap-14 pb-16 pt-10 md:pb-20 md:pt-14 lg:grid-cols-12 lg:gap-16`}>
+          <Reveal className="lg:col-span-7">
+            <div className="mx-auto w-full max-w-[38rem]">
+              <PhotoX images={photoSet} />
+            </div>
+          </Reveal>
+
+          <Reveal delay={0.1} className="lg:col-span-5">
+            <p className="flex items-center gap-3 text-[0.78rem] font-semibold uppercase tracking-[0.22em] text-[#1f63d1]"><span aria-hidden="true" className="h-px w-8 bg-current" />Who we are</p>
+            <h2 id="who-heading" className="bx-heavy mt-3 text-[2.1rem] leading-[1.06] text-[#15171c] sm:text-[2.7rem]">
+              Building <span className="whitespace-nowrap">brain–computer</span> interfaces for the{' '}
+              <span className="relative inline-block w-max whitespace-nowrap">
+                <span className="pr-[0.04em]">
+                  <span style={{ color: '#3b7bff' }}>real</span> <span style={{ color: '#ff5a2c' }}>world.</span>
+                </span>
+                <svg aria-hidden="true" viewBox="0 0 300 36" preserveAspectRatio="none" className="bx-reveal absolute -bottom-[0.06em] left-0 h-[0.26em] w-full overflow-visible" fill="none">
+                  <defs>
+                    <linearGradient id="bx-logo-grad" x1="0" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
+                      <stop offset="0" stopColor="#3b7bff" />
+                      <stop offset="0.5" stopColor="#3b7bff" />
+                      <stop offset="0.5" stopColor="#ff5a2c" />
+                      <stop offset="1" stopColor="#ff5a2c" />
+                    </linearGradient>
+                  </defs>
+                  <path d={EEG_UNDERLINE} stroke="url(#bx-logo-grad)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                </svg>
+              </span>
+            </h2>
+            <p className="mt-8 text-[1.08rem] leading-[1.75] text-[#4b5058]">{intro}</p>
+            <div className="mt-9 flex flex-wrap items-center gap-6">
+              <Link
+                href="/team"
+                className="group inline-flex items-center gap-3 bg-[#15171c] px-6 py-3.5 text-white transition-colors hover:bg-[#1f63d1]"
+              >
+                <span className="text-[0.95rem] font-medium">Meet the team</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
+              </Link>
+              <Link href="/research" className="text-[0.95rem] font-medium text-[#15171c]/70 transition-colors hover:text-[#15171c]">
+                Our research
+              </Link>
+            </div>
+          </Reveal>
+        </div>
+      </div>
+
+      {/* ── Latest: a dark band, three stories with covers drawn for their kind ── */}
+      {allUpdates.length ? (
+        <div className="bg-[#111318] text-white">
+          <div className={`${container} pb-16 pt-12 md:pb-20 md:pt-14`}>
+            <SectionHead tone="dark" label="Latest" title="What's new." link={{ href: '/events', label: 'All news' }} />
+            <ul className="mt-14 grid gap-x-10 gap-y-14 md:grid-cols-3">
+              {allUpdates.slice(0, 3).map((u, i) => {
+                const props = u.external ? { href: u.href, target: '_blank', rel: 'noopener noreferrer' } : { href: u.href };
+                const Tag = u.external ? 'a' : Link;
+                return (
+                  <li key={u.id}>
+                    <Reveal delay={i * 0.06}>
+                      <Tag {...(props as { href: string })} className="group block">
+                        <div className="aspect-[4/3] overflow-hidden">
+                          <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03]">
+                          <NewsCover {...coverFor(u.type, u.badge)} slot={i} id={u.id} title={u.title} text={u.detail} date={u.sortDate} image={u.image} />
+                          </div>
+                        </div>
+                        <p className="mt-6 text-[0.88rem] text-white/50">
+                          {u.badge} <span aria-hidden="true">·</span> {fmtDay(u.sortDate)}
+                        </p>
+                        <h3 className="mt-2 text-[1.15rem] font-semibold leading-snug text-white transition-colors group-hover:text-[#9db8ff]">{u.title}</h3>
+                      </Tag>
+                    </Reveal>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      ) : null}
+    </section>
   );
 }
 

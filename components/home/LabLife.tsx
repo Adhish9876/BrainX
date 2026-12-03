@@ -1,10 +1,9 @@
 'use client';
 
 import { useRef } from 'react';
-import Link from 'next/link';
 import { motion, useScroll, useTransform, useSpring } from 'motion/react';
-import { ArrowUpRight } from '@phosphor-icons/react/dist/ssr';
 import DriftWall, { type DriftWallItem } from '@/components/ui/DriftWall';
+import SectionHead from './SectionHead';
 import type { PictureGroup } from '@/lib/types';
 
 const MIN_WALL_TILES = 15;
@@ -60,52 +59,16 @@ export default function LabLife({ pictures = [] }: { pictures?: PictureGroup[] }
       ref={sectionRef}
       id="gallery"
       aria-labelledby="gallery-heading"
-      className="border-t border-ink/10 bg-white pb-20 pt-8 md:pb-28 md:pt-10 overflow-hidden"
+      className="overflow-hidden bg-white pb-10 pt-12 md:pb-14 md:pt-14"
     >
-      <div className="shell">
-        {/* Header */}
-        <motion.div
-          style={{ opacity: headerOpacity, y: headerY }}
-          className="flex items-end justify-between gap-8 border-b border-ink/10 pb-6"
-        >
-          <div>
-            <h2
-              id="gallery-heading"
-              className="bx-heavy text-[1.9rem] leading-[1.05] text-[#15171c] sm:text-[3rem]"
-            >
-              Life in the lab.
-            </h2>
-          </div>
-
-          <Link
-            href="/pictures"
-            className="group hidden items-center gap-5 border-l-[5px] border-[#ff5a2c] bg-[#15171c] py-3 pl-4 pr-4 font-sans text-xs text-white transition-colors hover:bg-[#ff5a2c] md:flex"
-          >
-            All pictures
-            <ArrowUpRight
-              weight="bold"
-              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              aria-hidden
-            />
-          </Link>
-        </motion.div>
-
-        {/* Mobile CTA */}
-        <motion.div style={{ opacity: headerOpacity }} className="md:hidden">
-          <Link
-            href="/pictures"
-            className="group mt-4 inline-flex items-center gap-2 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
-          >
-            All pictures
-            <ArrowUpRight weight="bold" className="h-3.5 w-3.5" aria-hidden />
-          </Link>
-        </motion.div>
-      </div>
+      <motion.div style={{ opacity: headerOpacity, y: headerY }} className="mx-auto w-full max-w-[92rem] px-5 sm:px-8 lg:px-12">
+        <SectionHead label="Gallery" id="gallery-heading" title="Life in the lab." link={{ href: '/pictures', label: 'All pictures' }} />
+      </motion.div>
 
       {/* 3D DriftWall stage */}
       <motion.div
         style={{ opacity: wallOpacity, scale: wallScale }}
-        className="relative mx-auto mt-4 h-[600px] w-full max-w-[1640px] px-2 md:h-[680px] md:px-6"
+        className="relative mx-auto mt-10 h-[600px] w-full max-w-[1640px] px-2 md:h-[680px] md:px-6"
       >
         <DriftWall
           items={customItems}

@@ -23,10 +23,10 @@
     "link": "/projects"
   },
   {
-    "id": "proj-inhouse-02",
+    "id": "proj-dummy-fz",
     "category": "inhouse",
     "title": "DeepDecoders: Subject-Independent Neural Translation",
-    "description": "A deep learning framework for robust, cross-subject neural signal decoding. Uses contrastive representation learning and transformer-based attention over EEG spatio-temporal dynamics to decode motor imagery and imagined speech with minimal per-subject calibration.",
+    "description": "A deep learning framework for cross-subject neural signal decoding, using contrastive representation learning and transformer attention over EEG dynamics to decode motor imagery with minimal calibration.",
     "image": "/partner-axxonet-product.png",
     "images": [
       "/partner-axxonet-product.png",
@@ -40,16 +40,15 @@
     "tags": [
       "Deep Learning",
       "Signal Processing",
-      "Motor Imagery",
       "Transformers"
     ],
     "link": "/projects"
   },
   {
-    "id": "proj-student-01",
+    "id": "proj-dummy-af4",
     "category": "students",
     "title": "BlinkDrive: Assistive Wheelchair BCI Navigation",
-    "description": "A low-cost, portable brain-computer interface enabling individuals with severe motor disabilities to navigate robotic wheelchairs. Combines SSVEP optical cues and eye-blink artifact classification with ultrasonic collision-avoidance microcontrollers.",
+    "description": "A low-cost, portable brain-computer interface that lets people with severe motor disabilities steer a robotic wheelchair using SSVEP cues and eye-blink classification.",
     "image": "/media/pictures/demo_pic/photo-04.webp",
     "images": [
       "/media/pictures/demo_pic/photo-04.webp",
@@ -58,22 +57,20 @@
     ],
     "members": [
       "Adhishwar G",
-      "Shashank G",
-      "K B Sakthi Uma Maheswari"
+      "Shashank G"
     ],
     "tags": [
       "SSVEP",
       "Assistive Tech",
-      "Robotics",
-      "Embedded BCI"
+      "Robotics"
     ],
     "link": "/projects"
   },
   {
-    "id": "proj-student-02",
+    "id": "proj-dummy-af3",
     "category": "students",
     "title": "MindMelody: Brainwave-Modulated Generative Audio",
-    "description": "An interactive neuro-acoustic prototype that translates real-time theta/beta band ratios into generative ambient soundscapes. Built by undergraduate researchers to study acoustic biofeedback for focus enhancement and stress reduction in student workspaces.",
+    "description": "An interactive prototype that turns real-time theta/beta band ratios into generative ambient soundscapes for focus and stress reduction.",
     "image": "/media/pictures/demo_pic/photo-01.webp",
     "images": [
       "/media/pictures/demo_pic/photo-01.webp",
@@ -82,14 +79,203 @@
     ],
     "members": [
       "Ananthapadmanabhan S",
-      "Athidathan K",
-      "AP Hamesh"
+      "Athidathan K"
     ],
     "tags": [
       "Biofeedback",
       "Generative Audio",
-      "HCI",
-      "Cognitive Health"
+      "HCI"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-dummy-fpz",
+    "category": "inhouse",
+    "title": "AttentionLens: Real-Time Cognitive Workload Monitor",
+    "description": "A wearable pipeline estimating attention and cognitive workload from frontal EEG, with live dashboards for classroom and clinical studies.",
+    "image": "/partner-brain-products-product.jpg",
+    "images": [
+      "/partner-brain-products-product.jpg",
+      "/media/pictures/demo_pic/photo-02.webp"
+    ],
+    "members": [
+      "Yogeshwari R"
+    ],
+    "tags": [
+      "Workload",
+      "Frontal EEG",
+      "Wearables"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-01",
+    "category": "inhouse",
+    "title": "SleepSense: Overnight EEG Staging on a Wearable",
+    "description": "Placeholder project 1. A short description of SleepSense will go here, covering the goal, the method and what has been built so far.",
+    "image": "/partner-brain-products-product.jpg",
+    "images": [
+      "/partner-brain-products-product.jpg",
+      "/media/pictures/demo_pic/photo-02.webp"
+    ],
+    "members": [
+      "Dr. Kannadasan K"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-02",
+    "category": "students",
+    "title": "NeuroVoice: Imagined Speech Decoding",
+    "description": "Placeholder project 2. A short description of NeuroVoice will go here, covering the goal, the method and what has been built so far.",
+    "image": "/partner-axxonet-product.png",
+    "images": [
+      "/partner-axxonet-product.png",
+      "/2stage.png"
+    ],
+    "members": [
+      "Adhishwar G",
+      "Shashank G"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-03",
+    "category": "inhouse",
+    "title": "FocusFlow: Attention Training Game for Students",
+    "description": "Placeholder project 3. A short description of FocusFlow will go here, covering the goal, the method and what has been built so far.",
+    "image": "/media/pictures/demo_pic/photo-01.webp",
+    "images": [
+      "/media/pictures/demo_pic/photo-01.webp",
+      "/3rdstage.png"
+    ],
+    "members": [
+      "Dr. Kannadasan K"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-04",
+    "category": "students",
+    "title": "GazeKeys: Eye-Controlled Typing Interface",
+    "description": "Placeholder project 4. A short description of GazeKeys will go here, covering the goal, the method and what has been built so far.",
+    "image": "/media/pictures/demo_pic/photo-03.webp",
+    "images": [
+      "/media/pictures/demo_pic/photo-03.webp",
+      "/Board.png"
+    ],
+    "members": [
+      "Adhishwar G",
+      "Shashank G"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-05",
+    "category": "inhouse",
+    "title": "EpiAlert: Seizure Prediction from Scalp EEG",
+    "description": "Placeholder project 5. A short description of EpiAlert will go here, covering the goal, the method and what has been built so far.",
+    "image": "/media/pictures/demo_pic/photo-04.webp",
+    "images": [
+      "/media/pictures/demo_pic/photo-04.webp"
+    ],
+    "members": [
+      "Dr. Kannadasan K"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-06",
+    "category": "students",
+    "title": "CalmBand: Stress Detection Headband",
+    "description": "Placeholder project 6. A short description of CalmBand will go here, covering the goal, the method and what has been built so far.",
+    "image": "/media/pictures/demo_pic/photo-05.webp",
+    "images": [
+      "/media/pictures/demo_pic/photo-05.webp"
+    ],
+    "members": [
+      "Adhishwar G",
+      "Shashank G"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-07",
+    "category": "inhouse",
+    "title": "MotorMimic: Prosthetic Hand Control via EEG",
+    "description": "Placeholder project 7. A short description of MotorMimic will go here, covering the goal, the method and what has been built so far.",
+    "image": "/media/pictures/demo_pic/photo-06.webp",
+    "images": [
+      "/media/pictures/demo_pic/photo-06.webp"
+    ],
+    "members": [
+      "Dr. Kannadasan K"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-08",
+    "category": "students",
+    "title": "DreamLog: Sleep-Stage Visualiser",
+    "description": "Placeholder project 8. A short description of DreamLog will go here, covering the goal, the method and what has been built so far.",
+    "image": "/Board.png",
+    "images": [
+      "/Board.png",
+      "/2stage.png"
+    ],
+    "members": [
+      "Adhishwar G",
+      "Shashank G"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
+    ],
+    "link": "/projects"
+  },
+  {
+    "id": "proj-placeholder-09",
+    "category": "inhouse",
+    "title": "BrainBeats: Music Recommendation from Mood",
+    "description": "Placeholder project 9. A short description of BrainBeats will go here, covering the goal, the method and what has been built so far.",
+    "image": "/3rdstage.png",
+    "images": [
+      "/3rdstage.png"
+    ],
+    "members": [
+      "Dr. Kannadasan K"
+    ],
+    "tags": [
+      "Placeholder",
+      "EEG"
     ],
     "link": "/projects"
   }

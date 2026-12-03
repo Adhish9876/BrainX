@@ -2,6 +2,7 @@ import HeroLogo from '@/components/home/HeroLogo';
 import LabLife from '@/components/home/LabLife';
 import MotionProvider from '@/components/home/MotionProvider';
 import Partners from '@/components/home/Partners';
+import SiteIntro from '@/components/home/SiteIntro';
 import WhatWeDo from '@/components/home/WhatWeDo';
 import WhoWeAre from '@/components/home/WhoWeAre';
 import { getContent } from '@/lib/content';
@@ -9,7 +10,7 @@ import { getContent } from '@/lib/content';
 export const dynamic = 'force-static';
 
 export default function HomePage() {
-  const { site, news, events, publications, team, pictures } = getContent();
+  const { site, news, events, publications, team, pictures, projects } = getContent();
 
   const areas = site.focus
     .split(',')
@@ -19,6 +20,7 @@ export default function HomePage() {
 
   return (
     <MotionProvider>
+      <SiteIntro />
       <div className="relative -mt-16 sm:-mt-20 md:-mt-24">
         <span id="hero-top" aria-hidden className="pointer-events-none absolute left-0 top-6 h-px w-px" />
         <section
@@ -58,7 +60,7 @@ export default function HomePage() {
           {site.logo ? <HeroLogo src={site.logo} alt={`${site.name} logo`} /> : null}
         </section>
 
-        <div className="relative z-10 bg-[#f5f5f7]">
+        <div className="relative z-10 -mb-12 bg-white pb-12">
           <WhoWeAre
             site={site}
             principal={principal}
@@ -67,6 +69,8 @@ export default function HomePage() {
             events={events}
             publications={publications}
             pictures={pictures}
+            teamCount={team.filter((m) => !/alumni/i.test(m.role)).length}
+            projectCount={projects.length}
           />
           <WhatWeDo />
           <Partners partners={site.partners ?? []} />

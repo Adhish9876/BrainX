@@ -1,5 +1,6 @@
 'use client';
 
+import SectionHead from './SectionHead';
 import { useState, useRef, useEffect, type ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -193,20 +194,10 @@ export default function WhatWeDo({ aside }: { aside?: ReactNode }) {
       ref={containerRef}
       id="what-we-do"
       aria-labelledby="what-heading"
-      className="relative isolate flex min-h-0 flex-col items-center justify-center overflow-hidden bg-[#f3f5f9] bg-[radial-gradient(#15171c1f_1px,transparent_1px)] bg-[length:22px_22px] py-12 lg:min-h-[92svh] lg:py-16"
+      className="relative isolate flex min-h-0 flex-col items-center justify-start overflow-hidden bg-[#f3f5f9] bg-[radial-gradient(#15171c1f_1px,transparent_1px)] bg-[length:22px_22px] pb-16 pt-12 md:pb-20 md:pt-14"
     >
-      <div className="mb-8 flex w-full max-w-[84rem] items-end justify-between gap-4 border-b-2 border-[#15171c] px-4 pb-4 sm:px-8 lg:mb-10 lg:px-12">
-        <div>
-          <p className="bx-heavy text-base uppercase text-[#1f63d1] sm:text-lg">What we study</p>
-          <p className="bx-heavy mt-1 text-[1.7rem] leading-[1.05] text-[#15171c] sm:text-[2.6rem]">Our research domains</p>
-        </div>
-        <Link
-          href="/research"
-          className="group mb-1 hidden items-center gap-5 border-l-[5px] border-[#ff5a2c] bg-[#15171c] py-3 pl-4 pr-4 text-white transition-colors hover:bg-[#ff5a2c] sm:flex"
-        >
-          <span className="bx-heavy text-xs uppercase">All research</span>
-          <ArrowUpRight weight="bold" className="h-4 w-4" aria-hidden />
-        </Link>
+      <div className="mb-12 w-full max-w-[92rem] px-5 sm:px-8 lg:mb-14 lg:px-12">
+        <SectionHead label="What we study" title="Our research domains" link={{ href: '/research', label: 'All research' }} />
       </div>
 
       

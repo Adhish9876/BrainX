@@ -1,4 +1,4 @@
-import type { Content, Site } from '@/lib/types';
+import { NEWS_TYPES, NEWS_TYPE_LABELS, type Content, type Site } from '@/lib/types';
 
 import {
   COLLECTIONS,
@@ -119,8 +119,18 @@ export const RECORD_FIELDS: Record<Collection, FieldDef[]> = {
   ],
   news: [
     { key: 'title', label: 'Title', kind: 'text' },
+    {
+      key: 'type',
+      label: 'Type',
+      kind: 'select',
+      required: true,
+      placeholder: 'Select a type…',
+      options: NEWS_TYPES.map((t) => ({ value: t, label: NEWS_TYPE_LABELS[t] })),
+      help: 'Decides the cover drawn for this item on the home page (a journal page, a funding seal, a ticket…).',
+    },
     { key: 'date', label: 'Date', kind: 'date' },
     { key: 'description', label: 'Description', kind: 'textarea', rows: 4 },
+    { key: 'image', label: 'Image (optional)', kind: 'image', help: 'Leave empty and a cover is drawn for this item automatically.' },
     { key: 'link', label: 'Link', kind: 'url', placeholder: 'https://…' },
     { key: 'tags', label: 'Tags', kind: 'tags' },
   ],

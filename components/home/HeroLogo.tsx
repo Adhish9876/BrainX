@@ -13,7 +13,7 @@ export default function HeroLogo({ src, alt }: { src: string; alt: string }) {
       {/* Dark shade behind the institute banner so its white text stays readable */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[16rem] bg-gradient-to-b from-black/80 via-black/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-10 h-[22rem] bg-gradient-to-b from-black/80 via-black/45 to-transparent"
       />
 
       {/* Top-center institute banner logo */}
@@ -24,7 +24,7 @@ export default function HeroLogo({ src, alt }: { src: string; alt: string }) {
           alt="Indian Institute of Information Technology, Design and Manufacturing, Kancheepuram"
           width={2048}
           height={327}
-          className="h-auto w-[min(92vw,40rem)] lg:w-[min(80vw,48rem)] object-contain select-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]"
+          className="h-auto w-[min(96vw,54rem)] lg:w-[min(92vw,76rem)] object-contain select-none drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]"
           draggable={false}
         />
       </div>
@@ -70,12 +70,6 @@ export default function HeroLogo({ src, alt }: { src: string; alt: string }) {
             className="font-display text-[clamp(1.15rem,2.2vw,2.5rem)] font-bold leading-[1.15] tracking-[-0.02em] text-white [text-shadow:0_2px_24px_rgba(0,0,0,0.8),0_0_50px_rgba(0,180,216,0.2)]"
           />
         </div>
-      </div>
-
-      {/* Bottom-center subtle scroll cue */}
-      <div className="pointer-events-none absolute bottom-6 sm:bottom-8 md:bottom-10 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2 text-xs font-medium tracking-wider uppercase text-white/80 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
-        <span>Scroll to explore</span>
-        <span className="inline-block animate-bounce text-sm text-[#38bdf8]">↓</span>
       </div>
     </div>
   );

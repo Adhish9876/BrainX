@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Content } from './types';
+import { NEWS_TYPES, type Content } from './types';
 
 /**
  * Schema validation for the whole CMS content document.
@@ -234,6 +234,8 @@ const newsSchema = z
     description: bounded(LIMITS.longText),
     tags,
     link: url,
+    image: imageField.optional(),
+    type: z.union([z.enum(NEWS_TYPES), z.literal('')]).optional(),
   })
   .strict();
 

@@ -2,11 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { AnimatePresence, motion, useMotionValue, useSpring } from 'motion/react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, LayoutGrid, List, Search, X } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react';
+import EegWave from '@/components/home/EegWave';
 import type { Project } from '@/lib/types';
-
-type Filter = 'all' | 'inhouse' | 'students';
 
 /** Shown only until a real project exists; replaced automatically once projects are added in the admin. */
 const PLACEHOLDERS: Project[] = [
@@ -139,138 +139,359 @@ function Stage({ src, alt, className = '' }: { src?: string; alt: string; classN
   );
 }
 
-const SHAPE = 'aspect-[4/3]';
+/** Clicking a project goes to its own page. Set to false to open it in a pop-up window over this page instead. */
+const OPEN_AS_PAGE = true;
 
-/** Grid view: photo first, staggered heights. The title sits quietly under the photo. */
-function GridCard({ project, index, onOpen }: { project: Project; index: number; onOpen: () => void }) {
-  const [name, subtitle] = splitTitle(project.title);
-  const imgs = projectImages(project);
-  const members = project.members ?? [];
+const SLIDE_SECONDS = 7;
+
+/** Newest first: projects with a later year in their period lead; otherwise the order they were added in. */
+function newestFirst(list: Project[]): Project[] {
+  const year = (p: Project) => {
+    const years = (p.period || '').match(/\d{4}/g);
+    return years ? Math.max(...years.map(Number)) : 0;
+  };
+  return list.map((p, i) => ({ p, i })).sort((a, b) => year(b.p) - year(a.p) || a.i - b.i).map((x) => x.p);
+}
+
+/** The big opener: one large inset card per newest project, the photo melting into a colour field made from itself. */
+function Feature({ list, paused, onOpen }: { list: Project[]; paused: boolean; onOpen: (id: string) => void }) {
+  const reduce = useReducedMotion();
+  const count = list.length;
+  const [index, setIndex] = React.useState(0);
+  const safe = Math.min(index, Math.max(count - 1, 0));
+  const go = (i: number) => setIndex(((i % count) + count) % count);
+
+  React.useEffect(() => {
+    if (paused || reduce || count < 2) return;
+    const t = window.setTimeout(() => setIndex((n) => (n + 1) % count), SLIDE_SECONDS * 1000);
+    return () => window.clearTimeout(t);
+  }, [safe, paused, reduce, count]);
+
+  const cur = list[safe];
+  const img = cur ? projectImages(cur)[0] : undefined;
+
+  // Wide photos can run large across the card; square or tall ones (product shots) are kept whole in a frame
+  const [wide, setWide] = React.useState(false);
+  React.useEffect(() => {
+    setWide(false);
+    if (!img) return;
+    const probe = new window.Image();
+    probe.onload = () => setWide(probe.naturalWidth / probe.naturalHeight >= 1.25);
+    probe.src = img;
+    return () => {
+      probe.onload = null;
+    };
+  }, [img]);
+
+  // Layers drift a few pixels against the cursor, so the card has depth
+  const mx = useSpring(useMotionValue(0), { stiffness: 80, damping: 20 });
+  const my = useSpring(useMotionValue(0), { stiffness: 80, damping: 20 });
+  const photoX = useTransform(mx, (v) => v * -14);
+  const photoY = useTransform(my, (v) => v * -10);
+  const numX = useTransform(mx, (v) => v * 22);
+  const numY = useTransform(my, (v) => v * 16);
+  const onMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (reduce) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
+  };
+
+  if (!cur) return null;
+  const [name, subtitle] = splitTitle(cur.title);
+  const members = cur.members ?? [];
+  const meta = [categoryLabel(cur), cur.period, ...(cur.tags ?? []).slice(0, 2)].filter(Boolean) as string[];
 
   return (
-    <motion.li
-      initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="min-w-0"
+    <section
+      aria-roledescription="carousel"
+      aria-label="Latest projects"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') go(safe - 1);
+        if (e.key === 'ArrowRight') go(safe + 1);
+      }}
+      onMouseMove={onMove}
+      className="relative isolate -mt-16 bg-[#0b0d11] px-3 pb-10 pt-[4.5rem] text-white focus-visible:outline-none sm:-mt-20 sm:px-5 sm:pt-[5.75rem] md:-mt-24 md:px-8 md:pt-[6.75rem]"
     >
-      <button type="button" onClick={onOpen} aria-haspopup="dialog" className="group block w-full cursor-pointer text-left focus-visible:outline-none">
-        <div className={`relative overflow-hidden ${SHAPE}`}>
-          <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.05] group-focus-visible:scale-[1.05]">
-            <Stage src={imgs[0]} alt="" className="h-full w-full" />
-          </div>
-          <span className="absolute left-0 top-0 bg-[#15171c] px-3 py-1.5 font-mono text-xs font-bold tracking-[0.16em] text-white">
-            {String(index + 1).padStart(2, '0')}
+      <div className="relative mx-auto h-[min(68svh,37rem)] min-h-[31rem] max-w-[80rem] overflow-hidden rounded-[1.75rem] bg-[#12151c] shadow-[0_40px_90px_-40px_rgba(0,0,0,0.9)] ring-1 ring-white/10">
+        {/* Colour field: the photo itself, blurred and dimmed */}
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={cur.id}
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.8 }}
+            className="pointer-events-none absolute inset-0"
+          >
+            {img ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={img} alt="" draggable={false} className="h-full w-full scale-125 object-cover blur-3xl brightness-[0.55] saturate-150" />
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
+
+        {/* A huge hollow numeral and a slow live trace sit behind everything */}
+        <motion.div
+          aria-hidden="true"
+          style={{ x: numX, y: numY }}
+          className="pointer-events-none absolute -left-4 -top-10 select-none"
+        >
+          <span
+            key={cur.id}
+            className="bx-heavy block text-[16rem] leading-none text-transparent sm:text-[24rem]"
+            style={{ WebkitTextStroke: '2px rgba(255,255,255,0.16)' }}
+          >
+            {String(safe + 1).padStart(2, '0')}
           </span>
-          {/* On hover a bar slides up over the photo */}
-          <span className="absolute inset-x-0 bottom-0 flex translate-y-full items-center justify-between bg-[#15171c] px-4 py-3 text-xs font-bold uppercase tracking-[0.12em] text-white transition-transform duration-300 group-hover:translate-y-0 group-focus-visible:translate-y-0">
-            Open project <ArrowUpRight className="h-4 w-4" aria-hidden />
-          </span>
+        </motion.div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[38%] opacity-60">
+          <EegWave labels={false} stroke="#ffffff" strokeOpacity={0.14} />
         </div>
 
-        <div className="mt-4 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h3 className="bx-heavy text-[1.35rem] leading-[1.1] text-[#15171c] decoration-[#1f63d1] decoration-[3px] underline-offset-[6px] group-hover:underline">
-              {name}
-            </h3>
-            {subtitle ? <p className="mt-1.5 text-sm text-[#424245]">{subtitle}</p> : null}
-            <p className="mt-2 font-mono text-[0.68rem] font-bold uppercase tracking-[0.14em] text-slate-500">
-              {[categoryLabel(project), project.period].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-          {members.length ? (
-            <div className="shrink-0 pt-1">
-              <TeamStack members={members.slice(0, 3)} label={false} size="sm" />
-            </div>
-          ) : null}
+        {/* The sharp photo: large and melting into the field when it is wide, framed and whole when it is not */}
+        <motion.div style={{ x: photoX, y: photoY }} className="absolute inset-0">
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={`${cur.id}-${wide}`}
+            initial={{ opacity: 0, x: 24, scale: 1.02 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.7, ease: 'easeOut' }}
+            className={
+              wide
+                ? 'absolute right-0 top-0 h-[52%] w-full lg:inset-y-0 lg:h-full lg:w-[72%] lg:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_38%)] lg:[mask-image:linear-gradient(to_right,transparent,#000_38%)]'
+                : 'absolute right-4 top-4 h-[44%] w-[calc(100%-2rem)] overflow-hidden rounded-2xl shadow-[0_30px_60px_-20px_rgba(0,0,0,0.7)] ring-1 ring-white/20 sm:right-8 sm:top-8 sm:w-[calc(100%-4rem)] lg:bottom-10 lg:right-14 lg:top-10 lg:h-auto lg:w-[52%]'
+            }
+          >
+            {img ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={img}
+                alt={cur.title}
+                draggable={false}
+                className={`${wide ? 'h-full w-full object-cover' : 'h-full w-full bg-white object-contain p-3 sm:p-6'} bx-push`}
+              />
+            ) : null}
+          </motion.div>
+        </AnimatePresence>
+        </motion.div>
+
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0b0d11]/85 via-[#0b0d11]/35 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#0b0d11]/90 via-[#0b0d11]/40 to-transparent" />
+
+        {/* Words */}
+        <div className="absolute inset-x-0 bottom-0 p-6 pb-16 sm:p-9 sm:pb-20 lg:p-12 lg:pb-20">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={cur.id}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+              className="max-w-[40rem]"
+            >
+              <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.95rem] font-semibold text-white/90">
+                {meta.map((m, i) => (
+                  <React.Fragment key={m}>
+                    {i > 0 ? <span aria-hidden="true" className="h-1 w-1 rounded-full bg-white/50" /> : null}
+                    <span>{m}</span>
+                  </React.Fragment>
+                ))}
+              </p>
+              <h2 className="bx-heavy mt-3 break-words text-[2.2rem] leading-[1.03] sm:text-[3rem] lg:text-[3rem]">{name}</h2>
+              {subtitle ? <p className="mt-2 text-lg font-semibold text-white/90 sm:text-xl">{subtitle}</p> : null}
+              <p className="mt-3 line-clamp-3 max-w-[30rem] text-[1.02rem] leading-relaxed text-white/80">
+                {cur.description.replace(/\s*\n+\s*/g, ' ')}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <button
+                  type="button"
+                  onClick={() => onOpen(cur.id)}
+                  className="flex cursor-pointer items-center gap-2 rounded-full bg-white py-3.5 pl-7 pr-6 text-[0.95rem] font-bold text-[#15171c] transition-colors hover:bg-white/85"
+                >
+                  Open <ArrowUpRight className="h-4 w-4" aria-hidden />
+                </button>
+                {members.length ? (
+                  <span className="rounded-full bg-white/15 py-2 pl-3 pr-4 backdrop-blur">
+                    <TeamStack members={members.slice(0, 4)} label={false} size="sm" />
+                  </span>
+                ) : null}
+              </div>
+            </motion.div>
+          </AnimatePresence>
         </div>
-      </button>
-    </motion.li>
+
+        {/* Where you are, and a way to move on */}
+        {count > 1 ? (
+          <div className="absolute right-4 top-4 flex items-center gap-2 sm:bottom-14 sm:right-10 sm:top-auto lg:bottom-16 lg:right-14">
+            <span className="rounded-xl bg-[#0b0d11]/70 px-4 py-2.5 text-sm font-semibold ring-1 ring-white/10 backdrop-blur">
+              {String(safe + 1).padStart(2, '0')} <span className="text-white/50">/ {String(count).padStart(2, '0')}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => go(safe - 1)}
+              aria-label="Previous"
+              className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl bg-[#0b0d11]/70 ring-1 ring-white/10 backdrop-blur transition-colors hover:bg-white hover:text-[#15171c]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(safe + 1)}
+              aria-label="Next"
+              className="grid h-10 w-10 cursor-pointer place-items-center rounded-xl bg-[#0b0d11]/70 ring-1 ring-white/10 backdrop-blur transition-colors hover:bg-white hover:text-[#15171c]"
+            >
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+        ) : null}
+
+        {/* Segmented progress along the bottom edge */}
+        {count > 1 ? (
+          <div className="absolute inset-x-6 bottom-5 flex gap-2 sm:inset-x-10 lg:inset-x-14" role="group" aria-label="Choose a project">
+            {list.map((p, i) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => go(i)}
+                aria-label={`Show ${p.title}`}
+                aria-current={i === safe}
+                className="relative h-1 flex-1 cursor-pointer overflow-hidden rounded-full bg-white/20"
+              >
+                {i === safe ? (
+                  <motion.span
+                    key={`${p.id}-${paused}`}
+                    initial={{ scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: reduce || paused ? 0 : SLIDE_SECONDS, ease: 'linear' }}
+                    style={{ originX: 0 }}
+                    className="absolute inset-0 bg-white"
+                  />
+                ) : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 }
 
-/** List view: one line per project; the photo follows the cursor. */
-function ListView({ list, onOpen }: { list: Project[]; onOpen: (id: string) => void }) {
-  const [hover, setHover] = React.useState<number | null>(null);
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const sx = useSpring(mx, { stiffness: 260, damping: 30 });
-  const sy = useSpring(my, { stiffness: 260, damping: 30 });
-  const preview = hover !== null ? projectImages(list[hover])[0] : undefined;
+/** One shelf: a title, then a sideways row of photos with a ranking number under each. */
+function Shelf({ title, projects, onOpen }: { title: string; projects: Project[]; onOpen: (id: string) => void }) {
+  const scroller = React.useRef<HTMLDivElement>(null);
+  if (projects.length === 0) return null;
+
+  const nudge = (dir: 1 | -1) => {
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: 'smooth' });
+  };
+  const pad = 'max(1.25rem, calc((100% - 76rem) / 2 + 2.5rem))';
 
   return (
-    <div
-      onMouseMove={(e) => {
-        mx.set(e.clientX);
-        my.set(e.clientY);
-      }}
-    >
-      <ol className="border-t-2 border-[#15171c]">
-        {list.map((project, i) => {
-          const [name, subtitle] = splitTitle(project.title);
-          return (
-            <li key={project.id} className="border-b border-[#15171c]/25">
+    <section aria-label={title} className="group/shelf">
+      <div className="shell mb-2 flex items-center gap-4">
+        <h2 className="bx-heavy text-[1.5rem] sm:text-[2rem]">{title}</h2>
+        <span className="h-px flex-1 bg-gradient-to-r from-white/25 to-transparent" aria-hidden="true" />
+        <span className="font-mono text-xs font-bold tracking-[0.16em] text-white/45">{String(projects.length).padStart(2, '0')}</span>
+      </div>
+
+      <div className="relative">
+        <div
+          ref={scroller}
+          style={{ paddingInline: pad, scrollPaddingInline: pad, scrollbarWidth: 'none' }}
+          className="flex snap-x gap-4 overflow-x-auto py-8 [&::-webkit-scrollbar]:hidden"
+        >
+          {projects.map((project, i) => {
+            const [name, subtitle] = splitTitle(project.title);
+            const img = projectImages(project)[0];
+            return (
+              <motion.div
+                key={project.id}
+                initial={{ opacity: 0, y: 36 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: Math.min(i, 5) * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="shrink-0 snap-start"
+              >
               <button
                 type="button"
-                onClick={() => onOpen(project.id)}
                 aria-haspopup="dialog"
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
-                onFocus={() => setHover(i)}
-                onBlur={() => setHover(null)}
-                className="group grid w-full cursor-pointer grid-cols-[2.5rem_1fr_auto] items-center gap-4 py-6 text-left transition-all duration-300 hover:bg-[#15171c] hover:px-5 hover:text-white md:grid-cols-[4rem_1fr_16rem_3rem]"
+                aria-label={`${project.title}. Open`}
+                onClick={() => onOpen(project.id)}
+                className="group/card relative block aspect-[5/7] w-[10.5rem] cursor-pointer overflow-hidden border-2 border-white/85 bg-[#0b0d11] text-left transition-all duration-200 hover:z-10 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[6px_6px_0_#1f63d1] focus-visible:z-10 focus-visible:-translate-x-1 focus-visible:-translate-y-1 focus-visible:shadow-[6px_6px_0_#1f63d1] focus-visible:outline-none sm:w-[12.5rem] lg:w-[13.5rem]"
               >
-                <span className="font-mono text-sm font-bold text-[#1f63d1]">{String(i + 1).padStart(2, '0')}</span>
-                <span className="min-w-0">
-                  <span className="bx-heavy block truncate text-[1.4rem] sm:text-[2.2rem]">{name}</span>
-                  {subtitle ? <span className="mt-1 block truncate text-sm text-slate-500 group-hover:text-white/70">{subtitle}</span> : null}
-                </span>
-                <span className="hidden font-mono text-xs font-bold uppercase tracking-[0.14em] text-slate-500 group-hover:text-white/70 md:block">
-                  {[categoryLabel(project), project.period].filter(Boolean).join(' · ')}
-                </span>
-                <ArrowUpRight className="h-6 w-6 justify-self-end transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#6b9bff]" aria-hidden />
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+                {/* Photo window: flat, the picture shown whole */}
+                <div className="absolute inset-x-0 top-0 h-[62%] bg-[#0b0d11]">
+                  {img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={img} alt="" draggable={false} className="h-full w-full object-contain p-2" />
+                  ) : null}
+                </div>
 
-      <AnimatePresence>
-        {preview ? (
-          <motion.div
-            key={preview}
-            aria-hidden="true"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.2 }}
-            style={{ x: sx, y: sy }}
-            className="pointer-events-none fixed left-0 top-0 z-50 hidden lg:block"
-          >
-            <div className="-translate-y-1/2 translate-x-10 border-2 border-[#15171c] shadow-[8px_8px_0_#111318]">
-              <Stage src={preview} alt="" className="h-48 w-72" />
-            </div>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
+                {/* Corner index, top left: a solid block */}
+                <span className="absolute left-0 top-0 flex flex-col items-center bg-[#1f63d1] px-2 py-1.5">
+                  <span className="bx-heavy text-[1rem] leading-none">{i + 1}</span>
+                  <span className="mt-0.5 font-mono text-[0.55rem] font-bold leading-none tracking-[0.08em]">{isStudent(project) ? 'ST' : 'IH'}</span>
+                </span>
+
+                {/* Title block: flat, ruled off from the photo */}
+                <div className="absolute inset-x-0 bottom-0 h-[38%] border-t-2 border-white/85 bg-[#15171c] px-3.5 pb-3 pt-3">
+                  <p className="bx-heavy line-clamp-2 text-[0.98rem] leading-[1.1]">{name}</p>
+                  {subtitle ? <p className="mt-1 line-clamp-2 text-[0.72rem] leading-snug text-white/60">{subtitle}</p> : null}
+                </div>
+
+                {/* Corner index, bottom right, upside down */}
+                <span aria-hidden="true" className="bx-heavy absolute bottom-2 right-2.5 rotate-180 text-[0.8rem] leading-none text-white/45">
+                  {i + 1}
+                </span>
+              </button>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => nudge(-1)}
+          aria-label={`${title}: earlier`}
+          className="absolute inset-y-8 left-0 hidden w-14 cursor-pointer place-items-center bg-gradient-to-r from-[#0b0d11] to-transparent opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 group-hover/shelf:opacity-100 lg:grid"
+        >
+          <ArrowLeft className="h-6 w-6" aria-hidden />
+        </button>
+        <button
+          type="button"
+          onClick={() => nudge(1)}
+          aria-label={`${title}: later`}
+          className="absolute inset-y-8 right-0 hidden w-14 cursor-pointer place-items-center bg-gradient-to-l from-[#0b0d11] to-transparent opacity-0 transition-opacity hover:opacity-100 focus-visible:opacity-100 group-hover/shelf:opacity-100 lg:grid"
+        >
+          <ArrowRight className="h-6 w-6" aria-hidden />
+        </button>
+      </div>
+    </section>
   );
 }
 
-/** The opened project: the card's photo grows into the left half, the full write-up fills the right. */
+/** The opened project: a dark window over the page, a small photo at the side, the full write-up beside it. */
 function Viewer({
   project,
   position,
   total,
+  others,
   onClose,
   onStep,
+  onPick,
 }: {
   project: Project;
   position: number;
   total: number;
+  others: Project[];
   onClose: () => void;
   onStep: (dir: -1 | 1) => void;
+  onPick: (id: string) => void;
 }) {
   const imgs = projectImages(project);
   const [shot, setShot] = React.useState(0);
@@ -278,8 +499,17 @@ function Viewer({
   const members = project.members ?? [];
   const external = hasRealLink(project) && /^https?:\/\//i.test(project.link);
   const closeRef = React.useRef<HTMLButtonElement>(null);
+  const scrollRef = React.useRef<HTMLDivElement>(null);
+  const current = imgs.length > 0 ? imgs[shot % imgs.length] : undefined;
+  const paragraphs = project.description
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
-  React.useEffect(() => setShot(0), [project.id]);
+  React.useEffect(() => {
+    setShot(0);
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [project.id]);
 
   React.useEffect(() => {
     closeRef.current?.focus();
@@ -297,15 +527,17 @@ function Viewer({
     };
   }, [onClose, onStep]);
 
-  const button = (
-    <span className="flex items-center gap-6 border-l-[5px] border-[#1f63d1] bg-[#15171c] py-3.5 pl-5 pr-5 text-white transition-colors group-hover:bg-[#1f63d1]">
-      <span className="bx-heavy text-sm uppercase">View project</span>
-      <ArrowUpRight className="h-5 w-5" aria-hidden />
-    </span>
-  );
+  const roundBtn =
+    'grid h-10 w-10 cursor-pointer place-items-center rounded-full bg-[#0b0d11]/70 text-white ring-1 ring-white/25 backdrop-blur transition-colors hover:bg-white hover:text-[#15171c]';
 
   return (
-    <div className="fixed inset-0 z-[60] grid place-items-center p-3 sm:p-8" role="dialog" aria-modal="true" aria-label={project.title}>
+    <div
+      ref={scrollRef}
+      className="fixed inset-0 z-[60] overflow-y-auto px-3 py-6 sm:px-6 sm:py-10"
+      role="dialog"
+      aria-modal="true"
+      aria-label={project.title}
+    >
       <motion.button
         type="button"
         aria-label="Close project"
@@ -313,80 +545,106 @@ function Viewer({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 cursor-default bg-[#0b0d11]/80 backdrop-blur-sm"
+        className="fixed inset-0 cursor-default bg-black/80 backdrop-blur-sm"
       />
 
       <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 16 }}
-        transition={{ duration: 0.3 }}
-        className="relative grid max-h-[calc(100svh-1.5rem)] w-full max-w-6xl grid-rows-[minmax(0,40%)_minmax(0,1fr)] overflow-hidden border-2 border-[#15171c] bg-white shadow-[12px_12px_0_#1f63d1] sm:max-h-[calc(100svh-4rem)] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1"
+        initial={{ opacity: 0, y: 40, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.98 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="relative mx-auto w-full max-w-5xl overflow-hidden rounded-2xl bg-[#12151c] text-white shadow-[0_40px_100px_-30px_rgba(0,0,0,0.9)] ring-1 ring-white/10"
       >
-        <div className="relative min-h-0">
-          <motion.div layoutId={`media-${project.id}`} className="h-full w-full">
-            <Stage src={imgs[shot % Math.max(imgs.length, 1)]} alt={`${project.title}, photo ${(shot % Math.max(imgs.length, 1)) + 1}`} className="h-full w-full" />
-          </motion.div>
-          {imgs.length > 1 ? (
-            <div className="absolute bottom-3 left-3 flex gap-2">
-              {imgs.slice(0, 5).map((src, i) => (
-                <button
-                  key={src}
-                  type="button"
-                  onClick={() => setShot(i)}
-                  aria-label={`Show photo ${i + 1}`}
-                  aria-current={i === shot % imgs.length}
-                  className={`h-11 w-16 cursor-pointer overflow-hidden border-2 transition-all ${
-                    i === shot % imgs.length ? 'border-[#1f63d1]' : 'border-white/70 opacity-75 hover:opacity-100'
-                  }`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
-                </button>
-              ))}
-            </div>
-          ) : null}
+        {/* Banner: the photo as a colour field */}
+        <div className="relative h-56 overflow-hidden sm:h-64">
+          {current ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={current} alt="" aria-hidden="true" draggable={false} className="h-full w-full scale-125 object-cover blur-2xl brightness-[0.55] saturate-150" />
+          ) : (
+            <div className="h-full w-full bg-[linear-gradient(135deg,#1c2433,#2a1f1b)]" />
+          )}
+          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#12151c] via-[#12151c]/30 to-transparent" />
+
+          <div className="absolute right-4 top-4 flex items-center gap-2">
+            <span className="mr-1 font-mono text-xs font-bold tracking-[0.14em] text-white/80">
+              {String(position + 1).padStart(2, '0')} <span className="text-white/45">/ {String(total).padStart(2, '0')}</span>
+            </span>
+            <button type="button" onClick={() => onStep(-1)} aria-label="Previous project" className={roundBtn}>
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <button type="button" onClick={() => onStep(1)} aria-label="Next project" className={roundBtn}>
+              <ArrowRight className="h-4 w-4" aria-hidden />
+            </button>
+            <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className={roundBtn}>
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
         </div>
 
-        <div className="flex min-h-0 flex-col">
-          <div className="flex items-center justify-between gap-3 border-b-2 border-[#15171c] px-5 py-3 sm:px-8">
-            <span className="font-mono text-xs font-bold uppercase tracking-[0.16em] text-[#15171c]">
-              {String(position + 1).padStart(2, '0')} <span className="text-slate-400">/ {String(total).padStart(2, '0')}</span>
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button type="button" onClick={() => onStep(-1)} aria-label="Previous project" className="grid h-9 w-9 cursor-pointer place-items-center border-2 border-[#15171c] transition-colors hover:bg-[#15171c] hover:text-white">
-                <ArrowLeft className="h-4 w-4" aria-hidden />
-              </button>
-              <button type="button" onClick={() => onStep(1)} aria-label="Next project" className="grid h-9 w-9 cursor-pointer place-items-center border-2 border-[#15171c] transition-colors hover:bg-[#15171c] hover:text-white">
-                <ArrowRight className="h-4 w-4" aria-hidden />
-              </button>
-              <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="grid h-9 w-9 cursor-pointer place-items-center border-2 border-[#15171c] bg-[#15171c] text-white transition-colors hover:border-[#1f63d1] hover:bg-[#1f63d1]">
-                <X className="h-4 w-4" aria-hidden />
-              </button>
+        {/* Body: small photo at the side, the write-up beside it; both rise into the banner */}
+        <div className="relative z-10 -mt-24 grid gap-8 px-5 pb-10 sm:px-10 lg:grid-cols-[15.5rem_1fr] lg:gap-10">
+          <div>
+            <div className="mx-auto w-44 sm:w-56 lg:w-full">
+              <Stage src={current} alt={`${project.title}, photo ${(shot % Math.max(imgs.length, 1)) + 1}`} className="aspect-[4/5] w-full rounded-xl shadow-[0_24px_50px_-16px_rgba(0,0,0,0.9)] ring-1 ring-white/25" />
             </div>
+            {imgs.length > 1 ? (
+              <div className="mt-3 flex flex-wrap justify-center gap-2 lg:justify-start">
+                {imgs.slice(0, 5).map((src, i) => (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setShot(i)}
+                    aria-label={`Show photo ${i + 1}`}
+                    aria-current={i === shot % imgs.length}
+                    className={`h-10 w-14 cursor-pointer overflow-hidden rounded-md transition-all ${
+                      i === shot % imgs.length ? 'ring-2 ring-white' : 'opacity-55 ring-1 ring-white/25 hover:opacity-100'
+                    }`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} alt="" draggable={false} className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-8 sm:py-8">
-            <p className="font-mono text-[0.7rem] font-bold uppercase tracking-[0.2em] text-[#1f63d1]">
-              {[categoryLabel(project), project.period].filter(Boolean).join('  ·  ')}
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.95rem] font-semibold text-white/85">
+              <span>{categoryLabel(project)}</span>
+              {project.period ? (
+                <>
+                  <span aria-hidden="true" className="h-1 w-1 rounded-full bg-white/50" />
+                  <span>{project.period}</span>
+                </>
+              ) : null}
             </p>
-            <h2 className="bx-heavy mt-3 text-[1.8rem] leading-[1.05] text-[#15171c] sm:text-[2.4rem]">{name}</h2>
-            {subtitle ? <p className="mt-2 text-lg font-semibold text-[#15171c]">{subtitle}</p> : null}
+            <h2 className="bx-heavy mt-3 break-words text-[2.1rem] leading-[1.04] sm:text-[2.8rem] lg:text-[3.2rem]">{name}</h2>
+            {subtitle ? <p className="mt-2 text-lg font-semibold text-white/90 sm:text-xl">{subtitle}</p> : null}
 
-            <div className="mt-5 space-y-3 text-base leading-relaxed text-[#424245]">
-              {project.description
-                .split(/\n+/)
-                .map((line) => line.trim())
-                .filter(Boolean)
-                .map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
+            {hasRealLink(project) ? (
+              <div className="mt-6">
+                {external ? (
+                  <a href={project.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-full bg-white py-3 pl-6 pr-5 text-sm font-bold text-[#15171c] transition-colors hover:bg-white/85">
+                    Visit project <ArrowUpRight className="h-4 w-4" aria-hidden />
+                  </a>
+                ) : (
+                  <Link href={project.link} className="inline-flex items-center gap-2 rounded-full bg-white py-3 pl-6 pr-5 text-sm font-bold text-[#15171c] transition-colors hover:bg-white/85">
+                    Visit project <ArrowUpRight className="h-4 w-4" aria-hidden />
+                  </Link>
+                )}
+              </div>
+            ) : null}
+
+            <div className="mt-7 space-y-3 text-base leading-relaxed text-white/80">
+              {paragraphs.map((line, i) => (
+                <p key={i}>{line}</p>
+              ))}
             </div>
 
             {project.tags?.length ? (
-              <ul className="mt-5 flex flex-wrap gap-2">
+              <ul className="mt-6 flex flex-wrap gap-2">
                 {project.tags.map((tag) => (
-                  <li key={tag} className="border border-[#15171c] px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-[#15171c]">
+                  <li key={tag} className="rounded-full border border-white/30 px-3 py-1 text-[0.68rem] font-bold uppercase tracking-[0.08em] text-white/85">
                     {tag}
                   </li>
                 ))}
@@ -394,26 +652,35 @@ function Viewer({
             ) : null}
 
             {members.length ? (
-              <div className="mt-6">
-                <TeamStack members={members} />
-              </div>
-            ) : null}
-
-            {hasRealLink(project) ? (
-              <div className="mt-7">
-                {external ? (
-                  <a href={project.link} target="_blank" rel="noopener noreferrer" className="group inline-block">
-                    {button}
-                  </a>
-                ) : (
-                  <Link href={project.link} className="group inline-block">
-                    {button}
-                  </Link>
-                )}
+              <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/12 pt-5">
+                <TeamStack members={members} label={false} />
+                <span className="text-sm text-white/65">{members.join(', ')}</span>
               </div>
             ) : null}
           </div>
         </div>
+
+        {/* More, a short row of other projects */}
+        {others.length > 0 ? (
+          <div className="border-t border-white/10 px-5 pb-10 pt-7 sm:px-10">
+            <h3 className="bx-heavy text-[1.3rem]">More</h3>
+            <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              {others.slice(0, 4).map((o) => {
+                const [oName] = splitTitle(o.title);
+                return (
+                  <li key={o.id}>
+                    <button type="button" onClick={() => onPick(o.id)} className="group block w-full cursor-pointer text-left">
+                      <div className="aspect-[16/10] overflow-hidden rounded-lg ring-1 ring-white/15 transition-all group-hover:ring-white/50">
+                        <Stage src={projectImages(o)[0]} alt="" className="h-full w-full" />
+                      </div>
+                      <p className="mt-2 truncate text-sm font-semibold text-white/80 group-hover:text-white">{oName}</p>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
       </motion.div>
     </div>
   );
@@ -432,161 +699,73 @@ export default function ProjectsReel({
     [team],
   );
 
-  const [filter, setFilter] = React.useState<Filter>('all');
-  const [query, setQuery] = React.useState('');
-  const [view, setView] = React.useState<'grid' | 'list'>('grid');
+  const featured = React.useMemo(() => newestFirst(all).slice(0, 5), [all]);
+  const inhouse = React.useMemo(() => all.filter((p) => !isStudent(p)), [all]);
+  const students = React.useMemo(() => all.filter(isStudent), [all]);
+
+  const router = useRouter();
   const [openId, setOpenId] = React.useState<string | null>(null);
-
-  const list = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return all.filter((p) => {
-      if (filter === 'students' && !isStudent(p)) return false;
-      if (filter === 'inhouse' && isStudent(p)) return false;
-      if (!q) return true;
-      return [p.title, p.description, ...(p.tags ?? []), ...(p.members ?? [])].join(' ').toLowerCase().includes(q);
-    });
-  }, [all, filter, query]);
-  const counts = {
-    all: all.length,
-    inhouse: all.filter((p) => !isStudent(p)).length,
-    students: all.filter(isStudent).length,
-  };
-
-  const openIndex = openId ? list.findIndex((p) => p.id === openId) : -1;
+  // Placeholders have no page of their own, so they keep the pop-up
+  const openProject = React.useCallback(
+    (id: string) => {
+      if (OPEN_AS_PAGE && projects.length > 0) router.push(`/projects/${encodeURIComponent(id)}`);
+      else setOpenId(id);
+    },
+    [projects.length, router],
+  );
+  const openIndex = openId ? all.findIndex((p) => p.id === openId) : -1;
   const close = React.useCallback(() => setOpenId(null), []);
   const step = React.useCallback(
     (dir: -1 | 1) => {
       setOpenId((current) => {
-        const i = list.findIndex((p) => p.id === current);
-        if (i < 0 || list.length === 0) return current;
-        return list[(i + dir + list.length) % list.length].id;
+        const i = all.findIndex((p) => p.id === current);
+        if (i < 0 || all.length === 0) return current;
+        return all[(i + dir + all.length) % all.length].id;
       });
     },
-    [list],
+    [all],
   );
-
-  const tabs: [Filter, string][] = [
-    ['all', 'All'],
-    ['inhouse', 'In-house'],
-    ['students', 'Student'],
-  ];
 
   return (
     <TeamPhotos.Provider value={photos}>
-      {/* Controls */}
-      <div className="border-b border-[#15171c]/15 bg-white">
-        <div className="shell pb-5 pt-6 lg:pt-16">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="mr-1 font-mono text-[0.7rem] font-bold uppercase tracking-[0.18em] text-slate-500">Show</span>
-            {tabs.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                aria-pressed={filter === key}
-                disabled={counts[key] === 0}
-                className={`cursor-pointer border-2 border-[#15171c] px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                  filter === key ? 'bg-[#15171c] text-white' : 'bg-white text-[#15171c] hover:bg-[#15171c] hover:text-white'
-                }`}
-              >
-                {label} <span className="opacity-60">{counts[key]}</span>
-              </button>
-            ))}
+      <Feature list={featured} paused={openId !== null} onOpen={openProject} />
 
-            <label className="relative ml-auto w-full sm:w-56">
-              <span className="sr-only">Search projects</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search projects"
-                className="w-full border-2 border-[#15171c] bg-white py-2 pl-9 pr-3 text-sm outline-none placeholder:text-slate-400 focus:border-[#1f63d1]"
-              />
-            </label>
+      <div className="relative isolate overflow-hidden bg-[#0b0d11] pb-20 pt-2 text-white md:pb-28">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1px)',
+            backgroundSize: '26px 26px',
+            maskImage: 'linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent)',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent)',
+          }}
+        />
+        <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-[8%] -z-10 h-[30rem] w-[30rem] rounded-full bg-[#1f63d1]/20 blur-[130px]" />
+        <div aria-hidden="true" className="pointer-events-none absolute -right-44 bottom-[6%] -z-10 h-[30rem] w-[30rem] rounded-full bg-[#ff5a2c]/12 blur-[140px]" />
 
-            {/* Grid / list switch */}
-            <div className="flex border-2 border-[#15171c]" role="group" aria-label="View">
-              {(
-                [
-                  ['grid', LayoutGrid, 'Grid view'],
-                  ['list', List, 'List view'],
-                ] as const
-              ).map(([key, Icon, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setView(key)}
-                  aria-pressed={view === key}
-                  aria-label={label}
-                  className={`grid h-[2.4rem] w-10 cursor-pointer place-items-center transition-colors ${
-                    view === key ? 'bg-[#15171c] text-white' : 'bg-white text-[#15171c] hover:bg-[#15171c] hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" aria-hidden />
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="space-y-6">
+          <Shelf title="In-house" projects={inhouse} onOpen={openProject} />
+          <Shelf title="Student" projects={students} onOpen={openProject} />
         </div>
       </div>
-
-      <section aria-label="Projects" className="bg-white py-12 md:py-16">
-        <div className="shell">
-          <p className="mb-8 font-mono text-xs font-bold uppercase tracking-[0.16em] text-slate-500" aria-live="polite">
-            {list.length} {list.length === 1 ? 'project' : 'projects'}
-          </p>
-
-          {list.length === 0 ? (
-            <div className="border-2 border-dashed border-[#15171c]/40 p-10 text-center">
-              <p className="bx-heavy text-xl text-[#15171c]">Nothing matches that.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setFilter('all');
-                  setQuery('');
-                }}
-                className="mt-4 cursor-pointer border-2 border-[#15171c] px-4 py-2 text-xs font-bold uppercase tracking-[0.08em] hover:bg-[#15171c] hover:text-white"
-              >
-                Clear filters
-              </button>
-            </div>
-          ) : (
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={view}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25 }}
-              >
-                {view === 'grid' ? (
-                  <ul className="grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-                    {list.map((project, i) => (
-                      <GridCard key={project.id} project={project} index={i} onOpen={() => setOpenId(project.id)} />
-                    ))}
-                  </ul>
-                ) : (
-                  <ListView list={list} onOpen={setOpenId} />
-                )}
-              </motion.div>
-            </AnimatePresence>
-          )}
-        </div>
-      </section>
 
       <AnimatePresence>
         {openIndex >= 0 ? (
           <Viewer
             key="viewer"
-            project={list[openIndex]}
+            project={all[openIndex]}
             position={openIndex}
-            total={list.length}
+            total={all.length}
+            others={all.filter((p) => p.id !== all[openIndex].id)}
             onClose={close}
             onStep={step}
+            onPick={setOpenId}
           />
         ) : null}
       </AnimatePresence>
     </TeamPhotos.Provider>
   );
 }
+
+export { Stage, TeamPhotos, TeamStack, categoryLabel, hasRealLink, nameKey, projectImages, splitTitle };

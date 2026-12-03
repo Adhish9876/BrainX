@@ -20,7 +20,7 @@ export default function PicturesPage() {
 
   return (
     <div className="relative isolate bg-white">
-      <section aria-labelledby="pictures-heading" className="relative z-10 bg-[#111318] text-white lg:h-[24rem]">
+      <section aria-labelledby="pictures-heading" className="-mt-16 sm:-mt-20 md:-mt-24 relative z-10 bg-[#111318] pt-16 sm:pt-20 md:pt-24 text-white lg:h-[30rem]">
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
           {hero[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -29,7 +29,7 @@ export default function PicturesPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-[#111318] via-[#111318]/70 to-transparent" />
         </div>
 
-        <div className="shell relative flex h-full flex-col justify-start gap-10 pb-14 pt-8 lg:gap-14">
+        <div className="shell relative flex h-full flex-col justify-start gap-6 pb-14 pt-4 lg:gap-8">
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-white/85">
             <Link href="/" aria-label="Home" className="hover:text-white">
               <House className="h-4 w-4" aria-hidden />

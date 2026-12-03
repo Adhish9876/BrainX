@@ -107,11 +107,11 @@ describe('validateContent', () => {
     expect(validateContent(tooLong).ok).toBe(true);
   });
 
-  it('enforces the exact shared types (News has no image)', () => {
+  it('enforces the exact shared types (News may carry an optional image, nothing else extra)', () => {
     const content = makeContent();
-    content.news = [
-      { id: 'n1', title: 't', date: '', description: '', tags: [], link: '', image: '/media/x.webp' } as never,
-    ];
+    content.news = [{ id: 'n1', title: 't', date: '', description: '', tags: [], link: '', image: '/media/x.webp' }];
+    expect(validateContent(content).ok).toBe(true);
+    content.news = [{ id: 'n1', title: 't', date: '', description: '', tags: [], link: '', venue: 'x' } as never];
     expect(validateContent(content).ok).toBe(false);
   });
 

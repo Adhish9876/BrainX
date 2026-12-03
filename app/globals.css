@@ -340,3 +340,13 @@
   mask-image: radial-gradient(circle 8px at 3.6rem 0, #0000 96%, #000), radial-gradient(circle 8px at 3.6rem 100%, #0000 96%, #000);
   mask-composite: intersect;
 }
+
+/* A slow push-in on a project's photo while it is on screen */
+@keyframes bx-push {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+.bx-push { animation: bx-push 9s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .bx-push { animation: none; }
+}
